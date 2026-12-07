@@ -1,3 +1,4 @@
+
 "use strict";
 
 // ========================================
@@ -471,14 +472,17 @@ let toastTimer;
 const state = {
     category: "Semua",
     search: "",
-    cart: JSON.parse(localStorage.getItem("lensaku_cart")) || {} 
+    cart: JSON.parse(localStorage.getItem("lensaku_cart")) || {}
 };
 
 function saveCart() {
     localStorage.setItem("lensaku_cart", JSON.stringify(state.cart));
 }
 
+// ========================================
 // ELEMEN HTML
+// ========================================
+
 const $ = (selector) => document.querySelector(selector);
 
 const productGrid = $("#productGrid");
@@ -494,8 +498,12 @@ const historyModal = $("#historyModal");
 const historyNavBtn = $("#historyNavBtn");
 const historyItemsList = $("#historyItemsList");
 const navLinks = $("#navLinks");
+const menuToggle = $("#menuToggle");
 
+// ========================================
 // UTILITAS
+// ========================================
+
 const rupiah = (amount) =>
     new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -559,9 +567,71 @@ function formatAvailability(product) {
     return `Tersedia ${product.stock} unit`;
 }
 
+// ========================================
+// NAVIGASI MOBILE
+// ========================================
+
+function openMobileMenu() {
+    if (!navLinks || !menuToggle) return;
+
+    navLinks.classList.add("open");
+    menuToggle.setAttribute("aria-expanded", "true");
+}
+
+function closeMobileMenu() {
+    if (!navLinks || !menuToggle) return;
+
+    navLinks.classList.remove("open");
+    menuToggle.setAttribute("aria-expanded", "false");
+}
+
+menuToggle?.addEventListener("click", () => {
+    const isOpen = navLinks?.classList.contains("open");
+
+    if (isOpen) {
+        closeMobileMenu();
+    } else {
+        openMobileMenu();
+    }
+});
+
+// Tutup menu ketika pengguna mengeklik area di luar navigasi
+document.addEventListener("click", (event) => {
+    if (!navLinks || !menuToggle) return;
+
+    const clickedInsideNav = navLinks.contains(event.target);
+    const clickedToggle = menuToggle.contains(event.target);
+
+    if (
+        navLinks.classList.contains("open") &&
+        !clickedInsideNav &&
+        !clickedToggle
+    ) {
+        closeMobileMenu();
+    }
+});
+
+// Tutup menu setelah pengguna memilih navigasi
+navLinks?.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+        closeMobileMenu();
+    });
+});
+
+// Tutup menu ketika tombol Escape ditekan
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        closeMobileMenu();
+    }
+});
+
+// ========================================
 // MEMUAT PRODUK
+// ========================================
+
 function loadProducts() {
     const savedProducts = JSON.parse(localStorage.getItem("lensaku_products"));
+
     if (savedProducts) {
         products = savedProducts;
     }
@@ -571,7 +641,10 @@ function loadProducts() {
     renderCart();
 }
 
+// ========================================
 // RIWAYAT PENYEWAAN
+// ========================================
+
 function renderHistory() {
     if (!historyItemsList) return;
 
@@ -589,21 +662,34 @@ function renderHistory() {
     historyItemsList.innerHTML = orderHistory.map(order => `
         <div style="padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
-                <strong style="font-size: 13px; color: var(--text);">Pesanan #${order.orderId}</strong>
-                <span style="color: var(--muted); font-size: 11px;">${order.createdAt || order.date || '-'}</span>
+                <strong style="font-size: 13px; color: var(--text);">Pesanan #${escapeHTML(order.orderId)}</strong>
+                <span style="color: var(--muted); font-size: 11px;">${escapeHTML(order.createdAt || order.date || "-")}</span>
             </div>
+
             <div style="font-size: 11px; color: var(--muted); margin-bottom: 8px;">
-                <div>Periode: <span style="color: var(--text);">${order.startDate} s/d ${order.endDate}</span> (${order.days} hari)</div>
+                <div>
+                    Periode:
+                    <span style="color: var(--text);">
+                        ${escapeHTML(order.startDate)} s/d ${escapeHTML(order.endDate)}
+                    </span>
+                    (${escapeHTML(order.days)} hari)
+                </div>
             </div>
+
             <div style="font-size: 11px; margin-bottom: 10px;">
                 <div style="color: var(--muted); margin-bottom: 4px;">Perlengkapan:</div>
                 <ul style="padding-left: 15px; color: #eee;">
-                    ${order.items.map(i => `<li>${i.name} (x${i.quantity})</li>`).join("")}
+                    ${order.items.map(item => `
+                        <li>${escapeHTML(item.name)} (x${escapeHTML(item.quantity)})</li>
+                    `).join("")}
                 </ul>
             </div>
+
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; border-top: 1px solid var(--border); padding-top: 8px;">
                 <span style="color: var(--muted);">Total Estimasi:</span>
-                <span style="color: var(--orange); font-size: 14px;">${rupiah(order.total)}</span>
+                <span style="color: var(--orange); font-size: 14px;">
+                    ${rupiah(order.total)}
+                </span>
             </div>
         </div>
     `).join("");
@@ -624,10 +710,11 @@ function closeHistory() {
     }
 }
 
-historyNavBtn?.addEventListener("click", (e) => {
-    e.preventDefault();
+historyNavBtn?.addEventListener("click", (event) => {
+    event.preventDefault();
+
     openHistory();
-    navLinks?.classList.remove("open");
+    closeMobileMenu();
 });
 
 historyModal?.addEventListener("click", (event) => {
@@ -636,7 +723,10 @@ historyModal?.addEventListener("click", (event) => {
     }
 });
 
+// ========================================
 // KATALOG DAN FILTER PRODUK
+// ========================================
+
 function renderProducts() {
     if (!productGrid) return;
 
@@ -679,6 +769,7 @@ function renderProducts() {
                         loading="lazy"
                         onerror="this.onerror=null;this.src='https://placehold.co/600x400/191919/0066ff?text=Lensaku';"
                     >
+
                     <span class="product-category">
                         ${escapeHTML(product.category || "Lainnya")}
                     </span>
@@ -727,6 +818,7 @@ const categoryFilters = $("#categoryFilters");
 
 categoryFilters?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-category]");
+
     if (!button) return;
 
     state.category = button.dataset.category;
@@ -745,14 +837,19 @@ searchInput?.addEventListener("input", () => {
 
 productGrid?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-add]");
+
     if (!button) return;
 
     addToCart(Number(button.dataset.add));
 });
 
+// ========================================
 // KERANJANG SEWA
+// ========================================
+
 function addToCart(productId) {
     const product = getProduct(productId);
+
     if (!product) return;
 
     const currentQuantity = state.cart[productId] || 0;
@@ -763,6 +860,7 @@ function addToCart(productId) {
     }
 
     state.cart[productId] = currentQuantity + 1;
+
     saveCart();
 
     renderProducts();
@@ -773,6 +871,7 @@ function addToCart(productId) {
 
 function changeQuantity(productId, change) {
     const product = getProduct(productId);
+
     if (!product) return;
 
     const current = state.cart[productId] || 0;
@@ -799,6 +898,7 @@ function getSubtotal() {
     return Object.entries(state.cart).reduce(
         (total, [id, quantity]) => {
             const product = getProduct(id);
+
             return total + (product ? product.price * quantity : 0);
         },
         0
@@ -809,6 +909,7 @@ function renderCart() {
     if (!cartItems || !cartCount) return;
 
     const entries = Object.entries(state.cart);
+
     const itemCount = entries.reduce(
         (sum, [, quantity]) => sum + quantity,
         0
@@ -827,24 +928,45 @@ function renderCart() {
     } else {
         cartItems.innerHTML = entries.map(([id, quantity]) => {
             const product = getProduct(id);
+
             if (!product) return "";
 
             const cannotAddMore = quantity >= product.stock;
 
             return `
                 <article class="cart-item">
-                    <img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}">
+                    <img
+                        src="${escapeHTML(product.image)}"
+                        alt="${escapeHTML(product.name)}"
+                    >
+
                     <div>
                         <h4>${escapeHTML(product.name)}</h4>
                         <p>${rupiah(product.price)} / hari</p>
 
                         <div class="quantity-controls">
-                            <button data-change="-1" data-id="${product.id}" aria-label="Kurangi jumlah">−</button>
+                            <button
+                                data-change="-1"
+                                data-id="${product.id}"
+                                aria-label="Kurangi jumlah"
+                            >−</button>
+
                             <span>${quantity}</span>
-                            <button data-change="1" data-id="${product.id}" aria-label="Tambah jumlah" ${cannotAddMore ? "disabled" : ""}>+</button>
+
+                            <button
+                                data-change="1"
+                                data-id="${product.id}"
+                                aria-label="Tambah jumlah"
+                                ${cannotAddMore ? "disabled" : ""}
+                            >+</button>
                         </div>
                     </div>
-                    <button class="remove-item" data-remove="${product.id}" aria-label="Hapus ${escapeHTML(product.name)}">×</button>
+
+                    <button
+                        class="remove-item"
+                        data-remove="${product.id}"
+                        aria-label="Hapus ${escapeHTML(product.name)}"
+                    >×</button>
                 </article>
             `;
         }).join("");
@@ -876,17 +998,26 @@ cartItems?.addEventListener("click", (event) => {
 
     if (removeButton) {
         delete state.cart[Number(removeButton.dataset.remove)];
+
         saveCart();
+
         renderProducts();
         renderCart();
+
         showToast("Produk dihapus dari keranjang.");
     }
 });
 
+// ========================================
 // TANGGAL PENYEWAAN
+// ========================================
+
 function setupDates() {
+    if (!startDateInput || !endDateInput) return;
+
     const today = new Date();
     const tomorrow = new Date(today);
+
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     const todayISO = dateToLocalISO(today);
@@ -903,7 +1034,9 @@ startDateInput?.addEventListener("change", () => {
     if (!startDateInput.value) return;
 
     const nextDay = new Date(`${startDateInput.value}T00:00:00`);
+
     nextDay.setDate(nextDay.getDate() + 1);
+
     const minimumEnd = dateToLocalISO(nextDay);
 
     endDateInput.min = minimumEnd;
@@ -919,14 +1052,22 @@ endDateInput?.addEventListener("change", () => {
     renderCart();
 });
 
+// ========================================
 // BUKA DAN TUTUP KERANJANG
+// ========================================
+
 function openCart() {
+    if (!cartModal) return;
+
     cartModal.hidden = false;
     document.body.classList.add("modal-open");
+
     renderCart();
 }
 
 function closeCart() {
+    if (!cartModal) return;
+
     cartModal.hidden = true;
     document.body.classList.remove("modal-open");
 }
@@ -943,12 +1084,16 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && cartModal && !cartModal.hidden) {
         closeCart();
     }
+
     if (event.key === "Escape" && historyModal && !historyModal.hidden) {
         closeHistory();
     }
 });
 
+// ========================================
 // CHECKOUT DAN WHATSAPP
+// ========================================
+
 checkoutButton?.addEventListener("click", () => {
     const entries = Object.entries(state.cart);
 
@@ -957,13 +1102,18 @@ checkoutButton?.addEventListener("click", () => {
         return;
     }
 
-    const customerName = $("#customerName").value.trim();
-    const note = $("#customerNote").value.trim();
+    const customerNameInput = $("#customerName");
+    const customerNoteInput = $("#customerNote");
+
+    const customerName = customerNameInput?.value.trim() || "";
+    const note = customerNoteInput?.value.trim() || "";
+
     const start = startDateInput.value;
     const end = endDateInput.value;
 
     if (!customerName) {
-        $("#customerName").focus();
+        customerNameInput?.focus();
+
         showToast("Masukkan nama penyewa terlebih dahulu.");
         return;
     }
@@ -981,10 +1131,12 @@ checkoutButton?.addEventListener("click", () => {
     const days = getRentalDays();
     const subtotalPerDay = getSubtotal();
     const grandTotal = subtotalPerDay * days;
+
     const randomOrderNumber = Math.floor(1000 + Math.random() * 9000);
 
     const cartItemsData = entries.map(([id, quantity]) => {
         const product = getProduct(id);
+
         return {
             id: Number(id),
             name: product ? product.name : "Produk",
@@ -1007,6 +1159,7 @@ checkoutButton?.addEventListener("click", () => {
 
     entries.forEach(([id, quantity]) => {
         const product = getProduct(id);
+
         if (!product) return;
 
         lines.push(
@@ -1025,7 +1178,8 @@ checkoutButton?.addEventListener("click", () => {
         "Mohon konfirmasi ketersediaan barang dan ketentuan sewa. Terima kasih."
     );
 
-    const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+    const whatsappURL =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
 
     const newOrder = {
         orderId: randomOrderNumber,
@@ -1035,53 +1189,55 @@ checkoutButton?.addEventListener("click", () => {
         days: days,
         items: cartItemsData,
         total: grandTotal,
-        status: "pending", 
+        status: "pending",
         createdAt: new Date().toLocaleDateString("id-ID")
     };
 
-    let orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-    orderHistory.unshift(newOrder);
-    if (orderHistory.length > 20) orderHistory.pop();
-    localStorage.setItem("lensaku_history", JSON.stringify(orderHistory));
+    let orderHistory =
+        JSON.parse(localStorage.getItem("lensaku_history")) || [];
 
-    window.open(whatsappURL, "_blank", "noopener,noreferrer");
+    orderHistory.unshift(newOrder);
+
+    if (orderHistory.length > 20) {
+        orderHistory.pop();
+    }
+
+    localStorage.setItem(
+        "lensaku_history",
+        JSON.stringify(orderHistory)
+    );
+
+    window.open(
+        whatsappURL,
+        "_blank",
+        "noopener,noreferrer"
+    );
 
     state.cart = {};
+
     saveCart();
 
-    document.getElementById("customerName").value = "";
-    document.getElementById("customerNote").value = "";
+    customerNameInput.value = "";
+    customerNoteInput.value = "";
+
     setupDates();
 
     renderProducts();
     renderCart();
+
     closeCart();
 
     showToast("Pesanan berhasil dibuat, mengalihkan ke WhatsApp...");
 });
 
-document.addEventListener("click", (event) => {
-    if (navLinks.classList.contains("open") && 
-        !navLinks.contains(event.target) && 
-        !menuToggle.contains(event.target)) {
-        
-        navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.textContent = "☰";
-    }
-});
-
-navLinks?.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-        navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.textContent = "MENU";
-    });
-});
+// ========================================
+// KATEGORI FOOTER
+// ========================================
 
 document.querySelectorAll("[data-footer-category]").forEach((link) => {
     link.addEventListener("click", () => {
         const category = link.dataset.footerCategory;
+
         state.category = category;
 
         document.querySelectorAll(".filter-btn").forEach((button) => {
@@ -1095,56 +1251,101 @@ document.querySelectorAll("[data-footer-category]").forEach((link) => {
     });
 });
 
+// ========================================
+// KONTAK WHATSAPP
+// ========================================
+
 $("#contactLink")?.addEventListener("click", (event) => {
     event.preventDefault();
+
     if (!WHATSAPP_NUMBER.trim()) {
         showToast("Nomor WhatsApp belum dikonfigurasi.");
         return;
     }
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}`, "_blank", "noopener,noreferrer");
+
+    window.open(
+        `https://wa.me/${WHATSAPP_NUMBER}`,
+        "_blank",
+        "noopener,noreferrer"
+    );
 });
 
-// INISIALISASI
-const currentYear = $("#currentYear");
-if (currentYear) {
-    currentYear.textContent = new Date().getFullYear();
-}
+// ========================================
+// CEK PENYEWAAN KEDALUWARSA
+// ========================================
 
 function checkExpiredRentals() {
-    const activeRentals = JSON.parse(localStorage.getItem("lensaku_active_rentals")) || [];
-    let orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
+    const activeRentals =
+        JSON.parse(localStorage.getItem("lensaku_active_rentals")) || [];
+
+    let orderHistory =
+        JSON.parse(localStorage.getItem("lensaku_history")) || [];
+
     const today = dateToLocalISO(new Date());
+
     let dataChanged = false;
 
     const remainingRentals = activeRentals.filter(rental => {
         if (rental.endDate < today) {
             rental.items.forEach(item => {
                 const product = getProduct(item.id);
+
                 if (product) {
                     product.stock += item.quantity;
                 }
             });
-            
-            const targetOrder = orderHistory.find(o => o.orderId === rental.orderId);
-            if (targetOrder) targetOrder.status = "completed";
-            
+
+            const targetOrder = orderHistory.find(
+                order => order.orderId === rental.orderId
+            );
+
+            if (targetOrder) {
+                targetOrder.status = "completed";
+            }
+
             dataChanged = true;
-            return false; 
+
+            return false;
         }
-        return true; 
+
+        return true;
     });
 
     if (dataChanged) {
-        localStorage.setItem("lensaku_active_rentals", JSON.stringify(remainingRentals));
-        localStorage.setItem("lensaku_history", JSON.stringify(orderHistory));
-        localStorage.setItem("lensaku_products", JSON.stringify(products));
+        localStorage.setItem(
+            "lensaku_active_rentals",
+            JSON.stringify(remainingRentals)
+        );
+
+        localStorage.setItem(
+            "lensaku_history",
+            JSON.stringify(orderHistory)
+        );
+
+        localStorage.setItem(
+            "lensaku_products",
+            JSON.stringify(products)
+        );
     }
+}
+
+// ========================================
+// INISIALISASI
+// ========================================
+
+const currentYear = $("#currentYear");
+
+if (currentYear) {
+    currentYear.textContent = new Date().getFullYear();
 }
 
 setupDates();
 loadProducts();
 
+// ========================================
 // DETAIL PRODUK (MODAL)
+// ========================================
+
 const productDetailModal = $("#productDetailModal");
 const detailProductImage = $("#detailProductImage");
 const detailProductBrand = $("#detailProductBrand");
@@ -1159,46 +1360,81 @@ let activeDetailProductId = null;
 
 function openProductDetail(productId) {
     const product = getProduct(productId);
-    if (!product) return;
+
+    if (!product || !productDetailModal) return;
 
     activeDetailProductId = product.id;
 
-    detailProductImage.src = product.image;
-    detailProductBrand.textContent = (product.brand || "").toUpperCase();
-    detailProductName.textContent = product.name;
-    detailProductCategory.textContent = product.category || "Lainnya";
-    detailProductPrice.textContent = `${rupiah(product.price)} / hari`;
-    detailProductDescription.textContent = product.description || "Tidak ada deskripsi.";
-    detailProductStock.textContent = formatAvailability(product);
+    if (detailProductImage) {
+        detailProductImage.src = product.image;
+        detailProductImage.alt = product.name;
+    }
+
+    if (detailProductBrand) {
+        detailProductBrand.textContent = (product.brand || "").toUpperCase();
+    }
+
+    if (detailProductName) {
+        detailProductName.textContent = product.name;
+    }
+
+    if (detailProductCategory) {
+        detailProductCategory.textContent = product.category || "Lainnya";
+    }
+
+    if (detailProductPrice) {
+        detailProductPrice.textContent = `${rupiah(product.price)} / hari`;
+    }
+
+    if (detailProductDescription) {
+        detailProductDescription.textContent =
+            product.description || "Tidak ada deskripsi.";
+    }
+
+    if (detailProductStock) {
+        detailProductStock.textContent = formatAvailability(product);
+    }
 
     const specsContainer = $("#detailProductSpecs");
+
     if (specsContainer) {
         const specsList = product.specs || [
             "Kondisi fisik: Mulus 98% (Normal & Siap Pakai)",
             "Kelengkapan: Unit, Baterai Original, & Charger",
             "Garansi fungsi 1x24 jam setelah barang diterima"
         ];
-        specsContainer.innerHTML = specsList.map(spec => `<li>${spec}</li>`).join("");
+
+        specsContainer.innerHTML = specsList
+            .map(spec => `<li>${escapeHTML(spec)}</li>`)
+            .join("");
     }
 
     productDetailModal.hidden = false;
+
     document.body.classList.add("modal-open");
 }
 
 function closeProductDetail() {
-    productDetailModal.hidden = true;
+    if (productDetailModal) {
+        productDetailModal.hidden = true;
+    }
+
     document.body.classList.remove("modal-open");
+
     activeDetailProductId = null;
 }
 
 productGrid?.addEventListener("click", (event) => {
     const addButton = event.target.closest("[data-add]");
+
     if (addButton) return;
 
     const card = event.target.closest(".product-card");
+
     if (!card) return;
 
     const addBtnInside = card.querySelector("[data-add]");
+
     if (addBtnInside) {
         openProductDetail(Number(addBtnInside.dataset.add));
     }
@@ -1217,6 +1453,10 @@ productDetailModal?.addEventListener("click", (event) => {
     }
 });
 
+// ========================================
+// TOMBOL TUTUP MODAL
+// ========================================
+
 document.querySelectorAll("[data-close]").forEach((button) => {
     button.addEventListener("click", () => {
         closeCart();
@@ -1226,24 +1466,35 @@ document.querySelectorAll("[data-close]").forEach((button) => {
 });
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && productDetailModal && !productDetailModal.hidden) {
+    if (
+        event.key === "Escape" &&
+        productDetailModal &&
+        !productDetailModal.hidden
+    ) {
         closeProductDetail();
     }
 });
 
+// ========================================
+// NAVIGASI AKTIF SAAT SCROLL
+// ========================================
+
 window.addEventListener("scroll", () => {
     let current = "";
+
     const sections = document.querySelectorAll("section[id]");
 
     sections.forEach((section) => {
         const sectionTop = section.offsetTop;
-        if (scrollY >= sectionTop - 100) { 
+
+        if (window.scrollY >= sectionTop - 100) {
             current = section.getAttribute("id");
         }
     });
 
     document.querySelectorAll(".nav-link").forEach((link) => {
         link.classList.remove("active");
+
         if (link.getAttribute("href") === `#${current}`) {
             link.classList.add("active");
         }
