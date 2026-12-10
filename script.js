@@ -1,515 +1,207 @@
 
 "use strict";
 
-// ========================================
-// KONFIGURASI DAN STATE
-// ========================================
+/* =========================================================
+   LENSAKU — MAIN SCRIPT
+   Frontend: HTML, CSS, JavaScript
+   Storage : localStorage
+   ========================================================= */
+
+// =========================================================
+// 1. KONFIGURASI
+// =========================================================
 
 const WHATSAPP_NUMBER = "6283891722404";
 
-let products = JSON.parse(localStorage.getItem("lensaku_products"));
+const STORAGE_KEYS = {
+    products: "lensaku_products",
+    cart: "lensaku_cart",
+    history: "lensaku_history",
+    activeRentals: "lensaku_active_rentals"
+};
 
-if (!products || products.length < 40) {
-    products = [
-        // ================= KAMERA (10 PRODUK) =================
-        {
-            id: 1,
-            name: "Sony ZV-E10",
-            brand: "Sony",
-            category: "Kamera",
-            price: 250000,
-            stock: 5,
-            description: "Kamera mirrorless andalan kreator konten dan vlogger dengan autofokus cepat.",
-            image: "images/kamera/sony zv-e10.jpg",
-            specs: ["Sensor APS-C 24.2 MP", "Video 4K, Layar Fully Articulating Touchscreen", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap, Tas"]
-        },
-        {
-            id: 2,
-            name: "Canon EOS R50",
-            brand: "Canon",
-            category: "Kamera",
-            price: 120000,
-            stock: 5,
-            description: "Kamera mirrorless pemula modern dengan sistem pelacakan subjek berbasis AI.",
-            image: "images/kamera/canon eos r50.jpg",
-            specs: ["Sensor APS-C 24.2 MP", "Dual Pixel CMOS AF II, Video 4K tanpa crop", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 3,
-            name: "Sony Alpha A6400",
-            brand: "Sony",
-            category: "Kamera",
-            price: 140000,
-            stock: 4,
-            description: "Kamera tangguh berbalut aloi magnesium untuk street photography dan videografi.",
-            image: "images/kamera/sony alpha a6400.jpg",
-            specs: ["Sensor APS-C 24.2 MP", "Video 4K 30fps, 425 titik Phase-Detection AF", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 4,
-            name: "Fujifilm X-M5",
-            brand: "Fujifilm",
-            category: "Kamera",
-            price: 175000,
-            stock: 5,
-            description: "Kamera ringkas berpenampilan estetik dengan fitur simulasi film khas Fujifilm.",
-            image: "images/kamera/fujifilm x-m5.jpg",
-            specs: ["Sensor 26.1 MP X-Trans APS-C", "Video hingga 6.2K, X-Processor 5", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 5,
-            name: "Nikon Z30",
-            brand: "Nikon",
-            category: "Kamera",
-            price: 105000,
-            stock: 5,
-            description: "Kamera ramah anggaran ber-grip nyaman khusus vlogging dan dokumentasi harian.",
-            image: "images/kamera/nikon z30.jpg",
-            specs: ["Sensor APS-C 20.9 MP", "Video 4K, Layar Putar Penuh", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 6,
-            name: "Canon EOS R100",
-            brand: "Canon",
-            category: "Kamera",
-            price: 150000,
-            stock: 5,
-            description: "Pilihan mirrorless RF-mount paling ekonomis untuk pelajar dan traveler.",
-            image: "images/kamera/canon eos r100.jpg",
-            specs: ["Sensor APS-C 24.1 MP", "DIGIC 8, Video Full HD & 4K Crop", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 7,
-            name: "Canon EOS M200",
-            brand: "Canon",
-            category: "Kamera",
-            price: 170000,
-            stock: 4,
-            description: "Kamera super tipis dan ringan yang sangat mudah dioperasikan pemula.",
-            image: "images/kamera/canon eos m200.jpg",
-            specs: ["Sensor APS-C 24.1 MP", "Layar sentuh lipat 180 derajat", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 8,
-            name: "Panasonic Lumix GX9",
-            brand: "Panasonic",
-            category: "Kamera",
-            price: 180000,
-            stock: 3,
-            description: "Kamera gaya retro ringkas dilengkapi stabilisasi gambar di dalam bodi (IBIS).",
-            image: "images/kamera/lumix gx9.jpg",
-            specs: ["Sensor Micro Four Thirds 20.3 MP", "Built-in IBIS, Viewfinder bisa ditekuk", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 9,
-            name: "Fujifilm X-A7",
-            brand: "Fujifilm",
-            category: "Kamera",
-            price: 170000,
-            stock: 4,
-            description: "Kamera entry-level dengan layar sentuh besar yang responsif dan warna natural.",
-            image: "images/kamera/ax-7.jpg",
-            specs: ["Sensor APS-C 24.2 MP", "Layar sentuh besar 3.5 inci, Video 4K", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
-        {
-            id: 10,
-            name: "Sony Alpha A6100",
-            brand: "Sony",
-            category: "Kamera",
-            price: 105000,
-            stock: 3,
-            description: "Kamera andal dengan sistem autofokus cepat dan akurat untuk penggunaan umum.",
-            image: "images/kamera/ag100.jpg",
-            specs: ["Sensor APS-C 24.2 MP", "Autofokus 425 titik dengan Real-time Tracking", "Kelengkapan: Body, Lensa Kit, Baterai, Charger, Strap"]
-        },
+const FALLBACK_IMAGE =
+    "https://placehold.co/600x400/12161f/3b82f6?text=Lensaku";
 
-        // ================= LENSA (5 PRODUK) =================
-        {
-            id: 11,
-            name: "Sigma 30mm f/1.4 DC DN",
-            brand: "Sigma",
-            category: "Lensa",
-            price: 60000,
-            stock: 4,
-            description: "Lensa prime bukaan besar untuk efek bokeh indah dan performa minim cahaya.",
-            image: "images/lensa/sigma 30mm.jpg",
-            specs: ["Focal Length 30mm", "Bukaan diafragma f/1.4", "Kelengkapan: Lensa, Cap Depan/Belakang, Hood"]
-        },
-        {
-            id: 12,
-            name: "Canon RF 50mm f/1.8 STM",
-            brand: "Canon",
-            category: "Lensa",
-            price: 50000,
-            stock: 5,
-            description: "Lensa ringkas berbobot ringan khusus ekosistem mirrorless Canon EOS R.",
-            image: "images/lensa/canon rf50mm.jpg",
-            specs: ["Focal Length 50mm", "Bukaan f/1.8, Motor STM halus", "Kelengkapan: Lensa, Cap Depan/Belakang"]
-        },
-        {
-            id: 13,
-            name: "Tamron 17-28mm f/2.8 Di III RXD",
-            brand: "Tamron",
-            category: "Lensa",
-            price: 125000,
-            stock: 3,
-            description: "Lensa zoom sudut lebar konstan untuk lanskap, arsitektur, dan vlogging.",
-            image: "images/lensa/tamron 17-28mm.jpg",
-            specs: ["Focal Length 17-28mm", "Bukaan f/2.8 konstan, Tahan cipratan air", "Kelengkapan: Lensa, Cap Depan/Belakang, Hood"]
-        },
-        {
-            id: 14,
-            name: "Sony E 50mm f/1.8 OSS",
-            brand: "Sony",
-            category: "Lensa",
-            price: 55000,
-            stock: 4,
-            description: "Lensa potret APS-C dengan penstabil gambar optik bawaan.",
-            image: "images/lensa/sony e 50mm.jpg",
-            specs: ["Focal Length 50mm", "Bukaan f/1.8 dengan OSS (Optical SteadyShot)", "Kelengkapan: Lensa, Cap Depan/Belakang, Hood"]
-        },
-        {
-            id: 15,
-            name: "Fujifilm Fujinon XF 35mm f/1.4 R",
-            brand: "Fujifilm",
-            category: "Lensa",
-            price: 100000,
-            stock: 3,
-            description: "Lensa legendaris berkarakter optik klasik tajam dengan ring diafragma manual.",
-            image: "images/lensa/fujinon xf 35mm.jpg",
-            specs: ["Focal Length 35mm (setara 53mm)", "Bukaan f/1.4", "Kelengkapan: Lensa, Cap Depan/Belakang, Hood"]
-        },
+const $ = (selector) => document.querySelector(selector);
 
-        // ================= VIDEO (5 PRODUK) =================
-        {
-            id: 16,
-            name: "DJI Osmo Pocket 3",
-            brand: "DJI",
-            category: "Video",
-            price: 125000,
-            stock: 4,
-            description: "Kamera saku gimbal 3-sumbu dengan sensor 1 inci dan layar putar fleksibel.",
-            image: "images/video/osmo pocket 3.jpg",
-            specs: ["Video 4K/120fps", "Stabilisasi mekanis 3-sumbu, Layar putar", "Kelengkapan: Unit Pocket 3, Kabel Type-C, Protective Cover"]
-        },
-        {
-            id: 17,
-            name: "Sony ZV-1",
-            brand: "Sony",
-            category: "Video",
-            price: 110000,
-            stock: 3,
-            description: "Kamera compact vlogging praktis dengan lensa zoom terang dan audio jernih.",
-            image: "images/video/sony zv-1.jpg",
-            specs: ["Sensor 1 inci 20.1 MP", "Lensa ZEISS 24-70mm f/1.8-2.8, Video 4K HDR", "Kelengkapan: Kamera, Baterai, Kabel, Wind Screen"]
-        },
-        {
-            id: 18,
-            name: "DJI Osmo Action 4",
-            brand: "DJI",
-            category: "Video",
-            price: 85000,
-            stock: 5,
-            description: "Action camera tangguh tahan air dengan performa low-light yang luar biasa.",
-            image: "images/video/somo action 6.jpg",
-            specs: ["Sensor 1/1.3 inci, Video 4K/120fps", "RockSteady 3.0, Tahan air hingga 18m", "Kelengkapan: Unit Kamera, Baterai, Quick-Release Mount, Kabel"]
-        },
-        {
-            id: 19,
-            name: "Insta360 Ace Pro",
-            brand: "Insta360",
-            category: "Video",
-            price: 100000,
-            stock: 3,
-            description: "Action camera hasil kolaborasi optik Leica dengan kemampuan rekam video super tajam.",
-            image: "images/video/insta 360 ace pro.jpg",
-            specs: ["Sensor 1/1.3 inci, Rekam video hingga 8K", "Layar sentuh lipat fleksibel", "Kelengkapan: Unit Kamera, Baterai, Mount, Kabel Type-C"]
-        },
-        {
-            id: 20,
-            name: "GoPro Hero 12 Black",
-            brand: "GoPro",
-            category: "Video",
-            price: 85000,
-            stock: 4,
-            description: "Action camera andal untuk aktivitas ekstrem dengan stabilisasi kelas atas.",
-            image: "images/video/gopro hero 12.jpg",
-            specs: ["Video HDR 5.3K dan 4K", "HyperSmooth 6.0 dengan Horizon Lock", "Kelengkapan: Unit GoPro, Baterai, Curved Mount, Kabel"]
-        },
+let toastTimer = null;
+let activeDetailProductId = null;
 
-        // ================= AUDIO (5 PRODUK) =================
-        {
-            id: 21,
-            name: "Hollyland Lark M2",
-            brand: "Hollyland",
-            category: "Audio",
-            price: 40000,
-            stock: 6,
-            description: "Mic wireless sekecil kancing baju dengan peredam bising lingkungan.",
-            image: "images/audio/hollyland lark m2.jpg",
-            specs: ["Desain kancing ringan & tidak mencolok", "Jangkauan hingga 300m, ENC Noise Cancellation", "Kelengkapan: Transmitter, Receiver, Charging Case, Aksesoris"]
-        },
-        {
-            id: 22,
-            name: "Rode Wireless ME",
-            brand: "Rode",
-            category: "Audio",
-            price: 50000,
-            stock: 5,
-            description: "Mikrofon nirkabel pintar dengan fitur GainAssist otomatis perata suara.",
-            image: "images/audio/rode wireless me.jpg",
-            specs: ["Transmisi 2.4 GHz Series IV", "Built-in mic di transmitter & receiver", "Kelengkapan: Transmitter, Receiver, Kabel Set, Windshield"]
-        },
-        {
-            id: 23,
-            name: "DJI Mic 2",
-            brand: "DJI",
-            category: "Audio",
-            price: 75000,
-            stock: 4,
-            description: "Mic wireless kelas profesional dengan perekaman internal aman anti-pecah.",
-            image: "images/audio/dji mic 2.jpg",
-            specs: ["32-bit Float Internal Recording", "Layar sentuh OLED interaktif, Noise Cancelling", "Kelengkapan: Charging Case, TX, RX, Magnet Mount, Kabel"]
-        },
-        {
-            id: 24,
-            name: "Saramonic Blink 500 Pro X Q20",
-            brand: "Saramonic",
-            category: "Audio",
-            price: 55000,
-            stock: 3,
-            description: "Paket mic wireless dual channel jernih untuk wawancara dua orang.",
-            image: "images/audio/saramonic blink 500 pro.jpg",
-            specs: ["2 Transmitter, 1 Receiver", "Layar OLED pemantau baterai & volume", "Kelengkapan: Unit Mic Lengkap, Kabel, Pouch"]
-        },
-        {
-            id: 25,
-            name: "Ulanzi AM18 U-Mic",
-            brand: "Ulanzi",
-            category: "Audio",
-            price: 50000,
-            stock: 4,
-            description: "Mic wireless dual-channel terjangkau dengan penyimpanan internal untuk cadangan.",
-            image: "images/audio/ulanzi am18.jpg",
-            specs: ["Jangkauan hingga 100 meter", "Onboard recording & kontrol gain langsung", "Kelengkapan: Charging Case, 2 TX, 1 RX, Kabel Set"]
-        },
+// =========================================================
+// 2. DATA PRODUK DEFAULT
+// =========================================================
 
-        // ================= AKSESORIS (5 PRODUK) =================
-        {
-            id: 26,
-            name: "DJI RS 4 Gimbal Stabilizer",
-            brand: "DJI",
-            category: "Aksesoris",
-            price: 125000,
-            stock: 3,
-            description: "Stabilizer motorik 3-sumbu andal untuk kamera mirrorless dan videografi profesional.",
-            image: "images/aksesoris/dji rs4 gimbal.jpg",
-            specs: ["Payload muatan hingga 3 kg", "Layar sentuh OLED, Baterai hingga 14 jam", "Kelengkapan: Gimbal RS 4, Tripod Grip, Quick-Release Plate, Kabel"]
-        },
-        {
-            id: 27,
-            name: "Manfrotto MT055XPRO3 Aluminum Tripod",
-            brand: "Manfrotto",
-            category: "Aksesoris",
-            price: 100000,
-            stock: 4,
-            description: "Tripod aluminium kokoh dengan kolom tengah fleksibel untuk sudut overhead.",
-            image: "images/aksesoris/Manfrotto MT055XPRO3 Tripod.jpg",
-            specs: ["Kapasitas beban hingga 9 kg", "Kolom tengah 90 derajat yang fleksibel", "Kelengkapan: Unit Tripod"]
-        },
-        {
-            id: 28,
-            name: "Aputure Amaran 100d S LED Light",
-            brand: "Aputure",
-            category: "Aksesoris",
-            price: 75000,
-            stock: 3,
-            description: "Lampu studio continuous terang benderang untuk podcast dan wawancara.",
-            image: "images/aksesoris/Aputure Amaran 100d S.jpg",
-            specs: ["Daya 100W Daylight (5600K)", "Akurasi warna tinggi, Kontrol aplikasi", "Kelengkapan: Unit Lampu, Reflector, Kabel Power"]
-        },
-        {
-            id: 29,
-            name: "Aputure MC Pro RGB LED Light Panel",
-            brand: "Aputure",
-            category: "Aksesoris",
-            price: 70000,
-            stock: 4,
-            description: "Lampu panel LED mini saku RGB untuk aksen warna sinematik latar belakang.",
-            image: "images/aksesoris/aputure mc pro.jpg",
-            specs: ["Rentang warna luas 2000K-10000K", "Bodi tahan cuaca IP65 dengan magnet internal", "Kelengkapan: Unit Lampu, Kabel USB-C, Diffuser, Pouch"]
-        },
-        {
-            id: 30,
-            name: "Nanlite PavoTube II 6C RGB LED Tube",
-            brand: "Nanlite",
-            category: "Aksesoris",
-            price: 60000,
-            stock: 5,
-            description: "Lampu tabung portabel penunjang estetika video klip dan konten kreatif.",
-            image: "images/aksesoris/nanlite pavotube.jpg",
-            specs: ["Panjang 25 cm, Mode warna RGB & CCT", "Baterai isi ulang port USB-C", "Kelengkapan: Unit Tabung, Kabel, Wrist Strap, Pouch"]
-        },
+const defaultProducts = [
+    // KAMERA
+    { id: 1, name: "Sony ZV-E10", brand: "Sony", category: "Kamera", price: 250000, stock: 5, image: "images/kamera/sony zv-e10.jpg", description: "Kamera mirrorless untuk kreator konten dan vlogger.", specs: ["Sensor APS-C 24.2 MP", "Video 4K", "Layar fully articulating"] },
+    { id: 2, name: "Canon EOS R50", brand: "Canon", category: "Kamera", price: 120000, stock: 5, image: "images/kamera/canon eos r50.jpg", description: "Mirrorless modern dengan autofocus cerdas.", specs: ["Sensor APS-C 24.2 MP", "Dual Pixel CMOS AF II", "Video 4K"] },
+    { id: 3, name: "Sony Alpha A6400", brand: "Sony", category: "Kamera", price: 140000, stock: 4, image: "images/kamera/sony alpha a6400.jpg", description: "Kamera untuk fotografi dan videografi.", specs: ["Sensor APS-C 24.2 MP", "Video 4K 30fps", "425 titik autofocus"] },
+    { id: 4, name: "Fujifilm X-M5", brand: "Fujifilm", category: "Kamera", price: 175000, stock: 5, image: "images/kamera/fujifilm x-m5.jpg", description: "Kamera ringkas dengan simulasi film khas Fujifilm.", specs: ["Sensor X-Trans APS-C", "Video hingga 6.2K", "X-Processor 5"] },
+    { id: 5, name: "Nikon Z30", brand: "Nikon", category: "Kamera", price: 105000, stock: 5, image: "images/kamera/nikon z30.jpg", description: "Kamera ringkas untuk vlogging dan dokumentasi.", specs: ["Sensor APS-C 20.9 MP", "Video 4K", "Layar putar"] },
+    { id: 6, name: "Canon EOS R100", brand: "Canon", category: "Kamera", price: 150000, stock: 5, image: "images/kamera/canon eos r100.jpg", description: "Mirrorless ekonomis untuk pemula.", specs: ["Sensor APS-C 24.1 MP", "DIGIC 8", "Video Full HD dan 4K Crop"] },
+    { id: 7, name: "Canon EOS M200", brand: "Canon", category: "Kamera", price: 170000, stock: 4, image: "images/kamera/canon eos m200.jpg", description: "Kamera tipis dan ringan untuk penggunaan harian.", specs: ["Sensor APS-C 24.1 MP", "Layar sentuh lipat", "Video 4K"] },
+    { id: 8, name: "Panasonic Lumix GX9", brand: "Panasonic", category: "Kamera", price: 180000, stock: 3, image: "images/kamera/lumix gx9.jpg", description: "Kamera bergaya retro dengan stabilisasi gambar.", specs: ["Sensor Micro Four Thirds", "Built-in IBIS", "Electronic Viewfinder"] },
+    { id: 9, name: "Fujifilm X-A7", brand: "Fujifilm", category: "Kamera", price: 170000, stock: 4, image: "images/kamera/ax-7.jpg", description: "Kamera entry-level dengan layar sentuh besar.", specs: ["Sensor APS-C 24.2 MP", "Layar sentuh 3.5 inci", "Video 4K"] },
+    { id: 10, name: "Sony Alpha A6100", brand: "Sony", category: "Kamera", price: 105000, stock: 3, image: "images/kamera/ag100.jpg", description: "Kamera dengan autofocus cepat dan akurat.", specs: ["Sensor APS-C 24.2 MP", "425 titik autofocus", "Real-time Tracking"] },
 
-        // ================= HANDPHONE (10 PRODUK) =================
-        {
-            id: 31,
-            name: "Samsung Galaxy S26 Ultra 5G",
-            brand: "Samsung",
-            category: "Handphone",
-            price: 250000,
-            stock: 3,
-            description: "Flagship premium bertenaga AI mutakhir dengan kamera zoom profesional.",
-            image: "images/handphone/samsung s26.jpg",
-            specs: ["Snapdragon 8 Elite Gen 5 for Galaxy", "Kamera 200MP, Layar 6.9 inci AMOLED 120Hz", "Kelengkapan: Unit HP, S-Pen, Kabel Type-C"]
-        },
-        {
-            id: 32,
-            name: "Apple iPhone 17 Pro Max",
-            brand: "Apple",
-            category: "Handphone",
-            price: 300000,
-            stock: 2,
-            description: "Pilihan utama pembuat film dan kreator konten untuk hasil video sinematik terbaik.",
-            image: "images/handphone/ip 17 pro max.jpg",
-            specs: ["Bodi titanium ringan, Chipset Apple terbaru", "Sistem kamera pro dengan perekaman video sinematik", "Kelengkapan: Unit iPhone, Kabel Type-C"]
-        },
-        {
-            id: 33,
-            name: "Oppo Find X9 Ultra",
-            brand: "Oppo",
-            category: "Handphone",
-            price: 260000,
-            stock: 2,
-            description: "Ponsel fotografi seluler kelas atas hasil kolaborasi optik bersama Hasselblad.",
-            image: "images/handphone/oppo fin x9.jpg",
-            specs: ["Kamera ganda 200MP Hasselblad", "Baterai 7050 mAh dengan SuperVOOC 100W", "Kelengkapan: Unit HP, Charger 100W, Case"]
-        },
-        {
-            id: 34,
-            name: "Xiaomi 16 Ultra",
-            brand: "Xiaomi",
-            category: "Handphone",
-            price: 230000,
-            stock: 3,
-            description: "Ponsel dengan sensor kamera utama 1 inci berlisensi Leica untuk hasil foto natural.",
-            image: "images/handphone/xiaomi 16 ultra.jpg",
-            specs: ["Sensor utama 1 inci berlisensi Leica", "Performa dapur pacu kelas atas", "Kelengkapan: Unit HP, Fast Charger, Case"]
-        },
-        {
-            id: 35,
-            name: "Vivo X200 Pro",
-            brand: "Vivo",
-            category: "Handphone",
-            price: 200000,
-            stock: 3,
-            description: "Andalan fotografi konser dan malam hari berkat optik Zeiss telephoto.",
-            image: "images/handphone/vivo x200 pro.jpg",
-            specs: ["Sistem optik Zeiss & Chip pencitraan khusus", "Layar lengkung AMOLED tajam", "Kelengkapan: Unit HP, Charger, Case"]
-        },
-        {
-            id: 36,
-            name: "Google Pixel 10 Pro",
-            brand: "Google",
-            category: "Handphone",
-            price: 200000,
-            stock: 3,
-            description: "Ponsel pintar dengan integrasi kecerdasan buatan Google untuk edit foto instan.",
-            image: "images/handphone/pixel 10 pro.jpg",
-            specs: ["Google Tensor generasi baru", "Pemrosesan foto komputasi AI otomatis", "Kelengkapan: Unit HP, Kabel USB-C"]
-        },
-        {
-            id: 37,
-            name: "OnePlus 14",
-            brand: "OnePlus",
-            category: "Handphone",
-            price: 180000,
-            stock: 3,
-            description: "Ponsel berperforma tinggi untuk multitasking lancar dan pengisian daya kilat.",
-            image: "images/handphone/oneplus 14.jpg",
-            specs: ["Performa tanpa kompromi", "Layar responsif tinggi & fast charging", "Kelengkapan: Unit HP, Charger, Case"]
-        },
-        {
-            id: 38,
-            name: "Huawei Mate 80 Pro",
-            brand: "Huawei",
-            category: "Handphone",
-            price: 210000,
-            stock: 2,
-            description: "Ponsel tangguh berteknologi pencitraan XMAGE untuk penggunaan lapangan.",
-            image: "images/handphone/mate 80 pro.jpg",
-            specs: ["Teknologi pencitraan XMAGE", "Durabilitas bodi tinggi", "Kelengkapan: Unit HP, Charger, Case"]
-        },
-        {
-            id: 39,
-            name: "Sony Xperia 1 VII",
-            brand: "Sony",
-            category: "Handphone",
-            price: 220000,
-            stock: 2,
-            description: "Ponsel impian videografer dengan kontrol manual kamera profesional ala seri Alpha.",
-            image: "images/handphone/xperia 1.jpg",
-            specs: ["Layar 4K HDR rasio sinematik 21:9", "Aplikasi Photo Pro & Video Pro", "Kelengkapan: Unit HP, Kabel Data"]
-        },
-        {
-            id: 40,
-            name: "Asus ROG Phone 10",
-            brand: "Asus",
-            category: "Handphone",
-            price: 190000,
-            stock: 3,
-            description: "Ponsel gaming monster dengan performa stabil dan sistem pendingin canggih.",
-            image: "images/handphone/rog phone 10.jpg",
-            specs: ["Layar AMOLED 165Hz ultra-halus", "AirTriggers & sistem pendingin eksternal", "Kelengkapan: Unit HP, Cooler Fan, Charger, Case"]
-        }
-    ];
+    // LENSA
+    { id: 11, name: "Sigma 30mm f/1.4 DC DN", brand: "Sigma", category: "Lensa", price: 60000, stock: 4, image: "images/lensa/sigma 30mm.jpg", description: "Lensa prime dengan bukaan besar untuk efek bokeh.", specs: ["Focal length 30mm", "Aperture f/1.4", "Cocok untuk portrait"] },
+    { id: 12, name: "Canon RF 50mm f/1.8 STM", brand: "Canon", category: "Lensa", price: 50000, stock: 5, image: "images/lensa/canon rf50mm.jpg", description: "Lensa ringan untuk kamera Canon EOS R.", specs: ["Focal length 50mm", "Aperture f/1.8", "Motor STM"] },
+    { id: 13, name: "Tamron 17-28mm f/2.8", brand: "Tamron", category: "Lensa", price: 125000, stock: 3, image: "images/lensa/tamron 17-28mm.jpg", description: "Lensa zoom sudut lebar untuk lanskap dan video.", specs: ["Focal length 17-28mm", "Aperture f/2.8", "Wide angle"] },
+    { id: 14, name: "Sony E 50mm f/1.8 OSS", brand: "Sony", category: "Lensa", price: 55000, stock: 4, image: "images/lensa/sony e 50mm.jpg", description: "Lensa portrait dengan stabilisasi optik.", specs: ["Focal length 50mm", "Aperture f/1.8", "Optical SteadyShot"] },
+    { id: 15, name: "Fujifilm XF 35mm f/1.4 R", brand: "Fujifilm", category: "Lensa", price: 100000, stock: 3, image: "images/lensa/fujinon xf 35mm.jpg", description: "Lensa dengan karakter optik klasik.", specs: ["Focal length 35mm", "Aperture f/1.4", "Ring diafragma manual"] },
 
-    localStorage.setItem("lensaku_products", JSON.stringify(products));
+    // VIDEO
+    { id: 16, name: "DJI Osmo Pocket 3", brand: "DJI", category: "Video", price: 125000, stock: 4, image: "images/video/osmo pocket 3.jpg", description: "Kamera saku dengan stabilisasi gimbal 3-sumbu.", specs: ["Sensor 1 inci", "Video 4K/120fps", "Stabilisasi 3-sumbu"] },
+    { id: 17, name: "Sony ZV-1", brand: "Sony", category: "Video", price: 110000, stock: 3, image: "images/video/sony zv-1.jpg", description: "Kamera compact untuk kebutuhan vlogging.", specs: ["Sensor 1 inci", "Lensa ZEISS", "Video 4K"] },
+    { id: 18, name: "DJI Osmo Action 4", brand: "DJI", category: "Video", price: 85000, stock: 5, image: "images/video/somo action 6.jpg", description: "Action camera untuk aktivitas luar ruangan.", specs: ["Video 4K/120fps", "RockSteady 3.0", "Tahan air"] },
+    { id: 19, name: "Insta360 Ace Pro", brand: "Insta360", category: "Video", price: 100000, stock: 3, image: "images/video/insta 360 ace pro.jpg", description: "Action camera dengan kualitas video tajam.", specs: ["Sensor 1/1.3 inci", "Video hingga 8K", "Layar sentuh lipat"] },
+    { id: 20, name: "GoPro Hero 12 Black", brand: "GoPro", category: "Video", price: 85000, stock: 4, image: "images/video/gopro hero 12.jpg", description: "Action camera untuk aktivitas ekstrem.", specs: ["Video 5.3K", "HyperSmooth 6.0", "Horizon Lock"] },
+
+    // AUDIO
+    { id: 21, name: "Hollyland Lark M2", brand: "Hollyland", category: "Audio", price: 40000, stock: 6, image: "images/audio/hollyland lark m2.jpg", description: "Mic wireless mungil dengan peredam bising.", specs: ["Jangkauan hingga 300 meter", "ENC Noise Cancellation", "Desain ringan"] },
+    { id: 22, name: "Rode Wireless ME", brand: "Rode", category: "Audio", price: 50000, stock: 5, image: "images/audio/rode wireless me.jpg", description: "Mikrofon wireless dengan GainAssist otomatis.", specs: ["Transmisi 2.4 GHz", "Built-in microphone", "GainAssist"] },
+    { id: 23, name: "DJI Mic 2", brand: "DJI", category: "Audio", price: 75000, stock: 4, image: "images/audio/dji mic 2.jpg", description: "Mic wireless profesional dengan rekaman internal.", specs: ["32-bit Float Recording", "Layar OLED", "Noise Cancelling"] },
+    { id: 24, name: "Saramonic Blink 500 Pro X", brand: "Saramonic", category: "Audio", price: 55000, stock: 3, image: "images/audio/saramonic blink 500 pro.jpg", description: "Mic wireless dual-channel untuk wawancara.", specs: ["2 Transmitter", "1 Receiver", "Layar OLED"] },
+    { id: 25, name: "Ulanzi AM18 U-Mic", brand: "Ulanzi", category: "Audio", price: 50000, stock: 4, image: "images/audio/ulanzi am18.jpg", description: "Mic wireless dual-channel dengan penyimpanan internal.", specs: ["Jangkauan hingga 100 meter", "Onboard recording", "Dual channel"] },
+
+    // AKSESORIS
+    { id: 26, name: "DJI RS 4 Gimbal Stabilizer", brand: "DJI", category: "Aksesoris", price: 125000, stock: 3, image: "images/aksesoris/dji rs4 gimbal.jpg", description: "Gimbal stabilizer untuk kamera mirrorless.", specs: ["Payload hingga 3 kg", "Layar OLED", "Baterai hingga 14 jam"] },
+    { id: 27, name: "Manfrotto MT055XPRO3 Tripod", brand: "Manfrotto", category: "Aksesoris", price: 100000, stock: 4, image: "images/aksesoris/Manfrotto MT055XPRO3 Tripod.jpg", description: "Tripod aluminium kokoh untuk fotografi.", specs: ["Beban hingga 9 kg", "Kolom tengah fleksibel", "Material aluminium"] },
+    { id: 28, name: "Aputure Amaran 100d S", brand: "Aputure", category: "Aksesoris", price: 75000, stock: 3, image: "images/aksesoris/Aputure Amaran 100d S.jpg", description: "Lampu studio untuk podcast dan wawancara.", specs: ["Daya 100W", "Daylight 5600K", "Kontrol aplikasi"] },
+    { id: 29, name: "Aputure MC Pro RGB", brand: "Aputure", category: "Aksesoris", price: 70000, stock: 4, image: "images/aksesoris/aputure mc pro.jpg", description: "Lampu LED mini RGB untuk pencahayaan kreatif.", specs: ["Rentang warna 2000K-10000K", "IP65", "Magnet internal"] },
+    { id: 30, name: "Nanlite PavoTube II 6C", brand: "Nanlite", category: "Aksesoris", price: 60000, stock: 5, image: "images/aksesoris/nanlite pavotube.jpg", description: "Lampu tabung portabel untuk video kreatif.", specs: ["Panjang 25 cm", "RGB dan CCT", "Baterai isi ulang"] },
+
+    // HANDPHONE
+    { id: 31, name: "Samsung Galaxy S26 Ultra", brand: "Samsung", category: "Handphone", price: 250000, stock: 3, image: "images/handphone/samsung s26.jpg", description: "Flagship premium dengan kamera zoom profesional.", specs: ["Snapdragon flagship", "Kamera 200 MP", "Layar AMOLED 120Hz"] },
+    { id: 32, name: "iPhone 17 Pro Max", brand: "Apple", category: "Handphone", price: 300000, stock: 2, image: "images/handphone/ip 17 pro max.jpg", description: "Smartphone premium untuk foto dan video.", specs: ["Chip Apple generasi terbaru", "Sistem kamera Pro", "Video sinematik"] },
+    { id: 33, name: "Oppo Find X9 Ultra", brand: "Oppo", category: "Handphone", price: 260000, stock: 2, image: "images/handphone/oppo fin x9.jpg", description: "Smartphone fotografi dengan kolaborasi Hasselblad.", specs: ["Kamera Hasselblad", "Baterai kapasitas besar", "Fast charging"] },
+    { id: 34, name: "Xiaomi 16 Ultra", brand: "Xiaomi", category: "Handphone", price: 230000, stock: 3, image: "images/handphone/xiaomi 16 ultra.jpg", description: "Smartphone fotografi dengan optik Leica.", specs: ["Sensor utama 1 inci", "Optik Leica", "Performa flagship"] },
+    { id: 35, name: "Vivo X200 Pro", brand: "Vivo", category: "Handphone", price: 200000, stock: 3, image: "images/handphone/vivo x200 pro.jpg", description: "Smartphone untuk fotografi dan kondisi minim cahaya.", specs: ["Optik Zeiss", "Telephoto", "Layar AMOLED"] },
+    { id: 36, name: "Google Pixel 10 Pro", brand: "Google", category: "Handphone", price: 200000, stock: 3, image: "images/handphone/pixel 10 pro.jpg", description: "Smartphone dengan fitur fotografi berbasis AI.", specs: ["Google Tensor", "Pemrosesan foto AI", "Kamera profesional"] },
+    { id: 37, name: "OnePlus 14", brand: "OnePlus", category: "Handphone", price: 180000, stock: 3, image: "images/handphone/oneplus 14.jpg", description: "Smartphone berperforma tinggi untuk multitasking.", specs: ["Performa flagship", "Layar responsif", "Fast charging"] },
+    { id: 38, name: "Huawei Mate 80 Pro", brand: "Huawei", category: "Handphone", price: 210000, stock: 2, image: "images/handphone/mate 80 pro.jpg", description: "Smartphone dengan teknologi pencitraan XMAGE.", specs: ["XMAGE Imaging", "Bodi tangguh", "Kamera premium"] },
+    { id: 39, name: "Sony Xperia 1 VII", brand: "Sony", category: "Handphone", price: 220000, stock: 2, image: "images/handphone/xperia 1.jpg", description: "Smartphone dengan kontrol kamera profesional.", specs: ["Layar HDR", "Photo Pro", "Video Pro"] },
+    { id: 40, name: "Asus ROG Phone 10", brand: "Asus", category: "Handphone", price: 190000, stock: 3, image: "images/handphone/rog phone 10.jpg", description: "Smartphone gaming dengan sistem pendingin khusus.", specs: ["Layar AMOLED", "AirTriggers", "Sistem pendingin"] }
+];
+
+// =========================================================
+// 3. PENYIMPANAN DAN PEMUATAN DATA
+// =========================================================
+
+function readStorage(key, fallback) {
+    try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+    } catch (error) {
+        console.error(`Gagal membaca ${key}:`, error);
+        return fallback;
+    }
 }
 
-let toastTimer;
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (error) {
+        console.error(`Gagal menyimpan ${key}:`, error);
+        showToast("Penyimpanan browser tidak tersedia.");
+        return false;
+    }
+}
+
+function loadProducts() {
+    const savedProducts = readStorage(STORAGE_KEYS.products, null);
+
+    // Data default hanya dibuat ketika belum ada data produk.
+    // Produk yang dihapus admin tidak akan dimunculkan kembali.
+    if (savedProducts === null || !Array.isArray(savedProducts)) {
+        writeStorage(STORAGE_KEYS.products, defaultProducts);
+        return [...defaultProducts];
+    }
+
+    return savedProducts;
+}
+
+let products = loadProducts();
 
 const state = {
     category: "Semua",
     search: "",
-    cart: JSON.parse(localStorage.getItem("lensaku_cart")) || {}
+    cart: readStorage(STORAGE_KEYS.cart, {})
 };
 
-function saveCart() {
-    localStorage.setItem("lensaku_cart", JSON.stringify(state.cart));
+if (!state.cart || typeof state.cart !== "object" || Array.isArray(state.cart)) {
+    state.cart = {};
 }
 
-// ========================================
-// ELEMEN HTML
-// ========================================
+function saveCart() {
+    writeStorage(STORAGE_KEYS.cart, state.cart);
+}
 
-const $ = (selector) => document.querySelector(selector);
+function saveProducts() {
+    writeStorage(STORAGE_KEYS.products, products);
+}
+
+// =========================================================
+// 4. ELEMEN HTML
+// =========================================================
 
 const productGrid = $("#productGrid");
+const categoryFilters = $("#categoryFilters");
+const searchInput = $("#searchInput");
+
+const cartFab = $("#cartFab");
 const cartModal = $("#cartModal");
 const cartItems = $("#cartItems");
 const cartCount = $("#cartCount");
-const searchInput = $("#searchInput");
+const checkoutButton = $("#checkoutBtn");
+
 const startDateInput = $("#startDate");
 const endDateInput = $("#endDate");
-const toastElement = $("#toast");
-const checkoutButton = $("#checkoutBtn");
+const customerNameInput = $("#customerName");
+const customerNoteInput = $("#customerNote");
+
+const rentalDuration = $("#rentalDuration");
+const subtotalElement = $("#subtotal");
+const grandTotalElement = $("#grandTotal");
+
 const historyModal = $("#historyModal");
 const historyNavBtn = $("#historyNavBtn");
 const historyItemsList = $("#historyItemsList");
+
+const trackingModal = $("#trackingModal");
+const trackingCodeInput = $("#trackingCodeInput");
+const trackingSearchBtn = $("#trackingSearchBtn");
+const trackingResult = $("#trackingResult");
+
+const productDetailModal = $("#productDetailModal");
+const detailProductBrand = $("#detailProductBrand");
+const detailProductName = $("#detailProductName");
+const detailProductImage = $("#detailProductImage");
+const detailProductCategory = $("#detailProductCategory");
+const detailProductStock = $("#detailProductStock");
+const detailProductPrice = $("#detailProductPrice");
+const detailProductDescription = $("#detailProductDescription");
+const detailProductSpecs = $("#detailProductSpecs");
+const detailAddToCartBtn = $("#detailAddToCartBtn");
+
 const navLinks = $("#navLinks");
 const menuToggle = $("#menuToggle");
+const toastElement = $("#toast");
 
-// ========================================
-// UTILITAS
-// ========================================
+// =========================================================
+// 5. UTILITAS
+// =========================================================
 
-const rupiah = (amount) =>
-    new Intl.NumberFormat("id-ID", {
+function rupiah(amount) {
+    return new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
         maximumFractionDigits: 0
     }).format(Number(amount) || 0);
+}
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -523,7 +215,7 @@ function escapeHTML(value) {
 
 function showToast(message) {
     if (!toastElement) {
-        alert(message);
+        console.log(message);
         return;
     }
 
@@ -534,7 +226,7 @@ function showToast(message) {
 
     toastTimer = setTimeout(() => {
         toastElement.classList.remove("show");
-    }, 2600);
+    }, 2800);
 }
 
 function dateToLocalISO(date) {
@@ -545,13 +237,31 @@ function dateToLocalISO(date) {
     return `${year}-${month}-${day}`;
 }
 
-function getRentalDays() {
-    const start = startDateInput.value;
-    const end = endDateInput.value;
+function formatDate(dateString) {
+    if (!dateString) return "-";
 
-    if (!start || !end || end <= start) {
-        return 0;
-    }
+    const date = new Date(`${dateString}T00:00:00`);
+
+    if (Number.isNaN(date.getTime())) return dateString;
+
+    return new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    }).format(date);
+}
+
+function getProduct(productId) {
+    return products.find(
+        (product) => String(product.id) === String(productId)
+    );
+}
+
+function getRentalDays() {
+    const start = startDateInput?.value;
+    const end = endDateInput?.value;
+
+    if (!start || !end || end <= start) return 0;
 
     const startTime = new Date(`${start}T00:00:00Z`).getTime();
     const endTime = new Date(`${end}T00:00:00Z`).getTime();
@@ -559,173 +269,86 @@ function getRentalDays() {
     return Math.round((endTime - startTime) / 86400000);
 }
 
-function getProduct(productId) {
-    return products.find((product) => product.id === Number(productId));
+function getCartEntries() {
+    return Object.entries(state.cart)
+        .map(([id, quantity]) => ({
+            product: getProduct(id),
+            quantity: Math.max(0, Number(quantity) || 0)
+        }))
+        .filter((item) => item.product && item.quantity > 0);
+}
+
+function getSubtotal() {
+    return getCartEntries().reduce((total, item) => {
+        return total + Number(item.product.price) * item.quantity;
+    }, 0);
+}
+
+function getItemCount() {
+    return getCartEntries().reduce((total, item) => {
+        return total + item.quantity;
+    }, 0);
 }
 
 function formatAvailability(product) {
-    return `Tersedia ${product.stock} unit`;
+    const stock = Math.max(0, Number(product.stock) || 0);
+
+    return stock > 0
+        ? `Stok tersedia: ${stock} unit`
+        : "Stok sedang tidak tersedia";
 }
 
-// ========================================
-// NAVIGASI MOBILE
-// ========================================
+// =========================================================
+// 6. MODAL
+// =========================================================
 
-function openMobileMenu() {
-    if (!navLinks || !menuToggle) return;
+function openModal(modal) {
+    if (!modal) return;
 
-    navLinks.classList.add("open");
-    menuToggle.setAttribute("aria-expanded", "true");
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
 }
 
-function closeMobileMenu() {
-    if (!navLinks || !menuToggle) return;
+function closeModal(modal) {
+    if (!modal) return;
 
-    navLinks.classList.remove("open");
-    menuToggle.setAttribute("aria-expanded", "false");
-}
+    modal.hidden = true;
 
-menuToggle?.addEventListener("click", () => {
-    const isOpen = navLinks?.classList.contains("open");
+    const anyModalOpen = document.querySelector(
+        ".modal-backdrop:not([hidden])"
+    );
 
-    if (isOpen) {
-        closeMobileMenu();
-    } else {
-        openMobileMenu();
-    }
-});
-
-// Tutup menu ketika pengguna mengeklik area di luar navigasi
-document.addEventListener("click", (event) => {
-    if (!navLinks || !menuToggle) return;
-
-    const clickedInsideNav = navLinks.contains(event.target);
-    const clickedToggle = menuToggle.contains(event.target);
-
-    if (
-        navLinks.classList.contains("open") &&
-        !clickedInsideNav &&
-        !clickedToggle
-    ) {
-        closeMobileMenu();
-    }
-});
-
-// Tutup menu setelah pengguna memilih navigasi
-navLinks?.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-        closeMobileMenu();
-    });
-});
-
-// Tutup menu ketika tombol Escape ditekan
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-        closeMobileMenu();
-    }
-});
-
-// ========================================
-// MEMUAT PRODUK
-// ========================================
-
-function loadProducts() {
-    const savedProducts = JSON.parse(localStorage.getItem("lensaku_products"));
-
-    if (savedProducts) {
-        products = savedProducts;
-    }
-
-    checkExpiredRentals();
-    renderProducts();
-    renderCart();
-}
-
-// ========================================
-// RIWAYAT PENYEWAAN
-// ========================================
-
-function renderHistory() {
-    if (!historyItemsList) return;
-
-    const orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-
-    if (orderHistory.length === 0) {
-        historyItemsList.innerHTML = `
-            <div class="empty-cart">
-                Belum ada riwayat penyewaan di perangkat ini.
-            </div>
-        `;
-        return;
-    }
-
-    historyItemsList.innerHTML = orderHistory.map(order => `
-        <div style="padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
-                <strong style="font-size: 13px; color: var(--text);">Pesanan #${escapeHTML(order.orderId)}</strong>
-                <span style="color: var(--muted); font-size: 11px;">${escapeHTML(order.createdAt || order.date || "-")}</span>
-            </div>
-
-            <div style="font-size: 11px; color: var(--muted); margin-bottom: 8px;">
-                <div>
-                    Periode:
-                    <span style="color: var(--text);">
-                        ${escapeHTML(order.startDate)} s/d ${escapeHTML(order.endDate)}
-                    </span>
-                    (${escapeHTML(order.days)} hari)
-                </div>
-            </div>
-
-            <div style="font-size: 11px; margin-bottom: 10px;">
-                <div style="color: var(--muted); margin-bottom: 4px;">Perlengkapan:</div>
-                <ul style="padding-left: 15px; color: #eee;">
-                    ${order.items.map(item => `
-                        <li>${escapeHTML(item.name)} (x${escapeHTML(item.quantity)})</li>
-                    `).join("")}
-                </ul>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; border-top: 1px solid var(--border); padding-top: 8px;">
-                <span style="color: var(--muted);">Total Estimasi:</span>
-                <span style="color: var(--orange); font-size: 14px;">
-                    ${rupiah(order.total)}
-                </span>
-            </div>
-        </div>
-    `).join("");
-}
-
-function openHistory() {
-    if (historyModal) {
-        historyModal.hidden = false;
-        document.body.classList.add("modal-open");
-        renderHistory();
-    }
-}
-
-function closeHistory() {
-    if (historyModal) {
-        historyModal.hidden = true;
+    if (!anyModalOpen) {
         document.body.classList.remove("modal-open");
     }
 }
 
-historyNavBtn?.addEventListener("click", (event) => {
-    event.preventDefault();
-
-    openHistory();
-    closeMobileMenu();
+document.querySelectorAll("[data-close]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const modalId = button.dataset.close;
+        closeModal(document.getElementById(modalId));
+    });
 });
 
-historyModal?.addEventListener("click", (event) => {
-    if (event.target === historyModal) {
-        closeHistory();
-    }
+document.querySelectorAll(".modal-backdrop").forEach((modal) => {
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+            closeModal(modal);
+        }
+    });
 });
 
-// ========================================
-// KATALOG DAN FILTER PRODUK
-// ========================================
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+
+    document.querySelectorAll(".modal-backdrop:not([hidden])").forEach((modal) => {
+        closeModal(modal);
+    });
+});
+
+// =========================================================
+// 7. KATALOG PRODUK
+// =========================================================
 
 function renderProducts() {
     if (!productGrid) return;
@@ -742,9 +365,7 @@ function renderProducts() {
             product.brand,
             product.category,
             product.description
-        ]
-            .map((value) => String(value ?? "").toLowerCase())
-            .join(" ");
+        ].join(" ").toLowerCase();
 
         return matchesCategory && searchableText.includes(keyword);
     });
@@ -759,15 +380,24 @@ function renderProducts() {
     }
 
     productGrid.innerHTML = filteredProducts.map((product) => {
+        const stock = Math.max(0, Number(product.stock) || 0);
+        const unavailable = stock <= 0;
+
         return `
-            <article class="product-card">
+            <article
+                class="product-card"
+                data-product-id="${escapeHTML(product.id)}"
+                tabindex="0"
+                role="button"
+                aria-label="Lihat detail ${escapeHTML(product.name)}"
+            >
                 <div class="product-image-wrap">
                     <img
                         class="product-image"
-                        src="${escapeHTML(product.image)}"
+                        src="${escapeHTML(product.image || FALLBACK_IMAGE)}"
                         alt="${escapeHTML(product.name)}"
                         loading="lazy"
-                        onerror="this.onerror=null;this.src='https://placehold.co/600x400/191919/0066ff?text=Lensaku';"
+                        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
                     >
 
                     <span class="product-category">
@@ -775,7 +405,7 @@ function renderProducts() {
                     </span>
                 </div>
 
-                <div class="product-body">
+                <div class="product-info">
                     <span class="product-brand">
                         ${escapeHTML(product.brand || "")}
                     </span>
@@ -784,29 +414,32 @@ function renderProducts() {
                         ${escapeHTML(product.name)}
                     </h3>
 
-                    <p class="product-description">
-                        ${escapeHTML(product.description || "")}
+                    <p class="product-price">
+                        ${rupiah(product.price)}
+                        <small>/ hari</small>
                     </p>
 
-                    <p class="product-availability">
+                    <p class="product-stock">
                         ${escapeHTML(formatAvailability(product))}
                     </p>
 
-                    <div class="product-divider"></div>
-
-                    <div class="product-bottom">
-                        <div class="product-price">
-                            <small>Mulai dari</small>
-                            <strong>${rupiah(product.price)}</strong>
-                            <small>/ hari</small>
-                        </div>
+                    <div class="product-actions">
+                        <button
+                            type="button"
+                            class="product-detail-btn"
+                            data-detail="${escapeHTML(product.id)}"
+                        >
+                            Detail
+                        </button>
 
                         <button
-                            class="add-cart"
-                            data-add="${product.id}"
-                            aria-label="Tambah ${escapeHTML(product.name)} ke keranjang"
-                            title="Tambah ke keranjang"
-                        >+</button>
+                            type="button"
+                            class="add-cart-btn"
+                            data-add="${escapeHTML(product.id)}"
+                            ${unavailable ? "disabled" : ""}
+                        >
+                            Tambah
+                        </button>
                     </div>
                 </div>
             </article>
@@ -814,11 +447,8 @@ function renderProducts() {
     }).join("");
 }
 
-const categoryFilters = $("#categoryFilters");
-
 categoryFilters?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-category]");
-
     if (!button) return;
 
     state.category = button.dataset.category;
@@ -836,25 +466,125 @@ searchInput?.addEventListener("input", () => {
 });
 
 productGrid?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-add]");
+    const addButton = event.target.closest("[data-add]");
+    const detailButton = event.target.closest("[data-detail]");
 
-    if (!button) return;
+    if (addButton) {
+        event.stopPropagation();
+        addToCart(addButton.dataset.add);
+        return;
+    }
 
-    addToCart(Number(button.dataset.add));
+    if (detailButton) {
+        event.stopPropagation();
+        openProductDetail(detailButton.dataset.detail);
+        return;
+    }
+
+    const card = event.target.closest("[data-product-id]");
+    if (card) {
+        openProductDetail(card.dataset.productId);
+    }
 });
 
-// ========================================
-// KERANJANG SEWA
-// ========================================
+productGrid?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+
+    if (event.target.closest("button")) return;
+
+    const card = event.target.closest("[data-product-id]");
+    if (!card) return;
+
+    event.preventDefault();
+    openProductDetail(card.dataset.productId);
+});
+
+// =========================================================
+// 8. DETAIL PRODUK
+// =========================================================
+
+function openProductDetail(productId) {
+    const product = getProduct(productId);
+    if (!product || !productDetailModal) return;
+
+    activeDetailProductId = product.id;
+
+    if (detailProductBrand) {
+        detailProductBrand.textContent = product.brand || "LENSAKU";
+    }
+
+    if (detailProductName) {
+        detailProductName.textContent = product.name;
+    }
+
+    if (detailProductImage) {
+        detailProductImage.src = product.image || FALLBACK_IMAGE;
+        detailProductImage.alt = product.name;
+        detailProductImage.onerror = () => {
+            detailProductImage.src = FALLBACK_IMAGE;
+        };
+    }
+
+    if (detailProductCategory) {
+        detailProductCategory.textContent = product.category || "Lainnya";
+    }
+
+    if (detailProductPrice) {
+        detailProductPrice.textContent = `${rupiah(product.price)} / hari`;
+    }
+
+    if (detailProductDescription) {
+        detailProductDescription.textContent =
+            product.description || "Belum ada deskripsi produk.";
+    }
+
+    if (detailProductStock) {
+        detailProductStock.textContent = formatAvailability(product);
+    }
+
+    if (detailProductSpecs) {
+        const specs = Array.isArray(product.specs) ? product.specs : [];
+
+        detailProductSpecs.innerHTML = specs.length
+            ? specs.map((spec) => `<li>${escapeHTML(spec)}</li>`).join("")
+            : "<li>Informasi spesifikasi belum tersedia.</li>";
+    }
+
+    if (detailAddToCartBtn) {
+        detailAddToCartBtn.disabled =
+            Number(product.stock) <= 0;
+    }
+
+    openModal(productDetailModal);
+}
+
+detailAddToCartBtn?.addEventListener("click", () => {
+    if (activeDetailProductId === null) return;
+
+    const productId = activeDetailProductId;
+
+    addToCart(productId);
+    closeModal(productDetailModal);
+    activeDetailProductId = null;
+});
+
+// =========================================================
+// 9. KERANJANG
+// =========================================================
 
 function addToCart(productId) {
     const product = getProduct(productId);
-
     if (!product) return;
 
-    const currentQuantity = state.cart[productId] || 0;
+    const currentQuantity = Number(state.cart[productId]) || 0;
+    const stock = Math.max(0, Number(product.stock) || 0);
 
-    if (currentQuantity >= product.stock) {
+    if (stock <= 0) {
+        showToast("Produk sedang tidak tersedia.");
+        return;
+    }
+
+    if (currentQuantity >= stock) {
         showToast("Jumlah melebihi stok yang tersedia.");
         return;
     }
@@ -862,8 +592,6 @@ function addToCart(productId) {
     state.cart[productId] = currentQuantity + 1;
 
     saveCart();
-
-    renderProducts();
     renderCart();
 
     showToast(`${product.name} ditambahkan ke keranjang.`);
@@ -871,14 +599,13 @@ function addToCart(productId) {
 
 function changeQuantity(productId, change) {
     const product = getProduct(productId);
-
     if (!product) return;
 
-    const current = state.cart[productId] || 0;
+    const current = Number(state.cart[productId]) || 0;
     const next = current + change;
 
-    if (change > 0 && next > product.stock) {
-        showToast("Stok tidak mencukupi untuk jumlah tersebut.");
+    if (next > Number(product.stock)) {
+        showToast("Stok tidak mencukupi.");
         return;
     }
 
@@ -889,99 +616,98 @@ function changeQuantity(productId, change) {
     }
 
     saveCart();
-
-    renderProducts();
     renderCart();
 }
 
-function getSubtotal() {
-    return Object.entries(state.cart).reduce(
-        (total, [id, quantity]) => {
-            const product = getProduct(id);
+function removeFromCart(productId) {
+    delete state.cart[productId];
 
-            return total + (product ? product.price * quantity : 0);
-        },
-        0
-    );
+    saveCart();
+    renderCart();
+
+    showToast("Produk dihapus dari keranjang.");
 }
 
 function renderCart() {
-    if (!cartItems || !cartCount) return;
+    if (!cartItems) return;
 
-    const entries = Object.entries(state.cart);
+    const entries = getCartEntries();
 
-    const itemCount = entries.reduce(
-        (sum, [, quantity]) => sum + quantity,
-        0
-    );
-
-    cartCount.textContent = itemCount;
-    cartItems.innerHTML = "";
+    if (cartCount) {
+        cartCount.textContent = getItemCount();
+    }
 
     if (entries.length === 0) {
         cartItems.innerHTML = `
             <div class="empty-cart">
-                Keranjangmu masih kosong.<br>
+                Keranjang masih kosong.
+                <br>
                 Pilih perlengkapan dari katalog terlebih dahulu.
             </div>
         `;
     } else {
-        cartItems.innerHTML = entries.map(([id, quantity]) => {
-            const product = getProduct(id);
+        cartItems.innerHTML = entries.map(({ product, quantity }) => `
+            <article class="cart-item">
+                <img
+                    src="${escapeHTML(product.image || FALLBACK_IMAGE)}"
+                    alt="${escapeHTML(product.name)}"
+                    onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+                >
 
-            if (!product) return "";
+                <div class="cart-item-info">
+                    <h4>${escapeHTML(product.name)}</h4>
+                    <p class="cart-item-price">
+                        ${rupiah(product.price)} / hari
+                    </p>
 
-            const cannotAddMore = quantity >= product.stock;
+                    <div class="cart-item-actions">
+                        <button
+                            type="button"
+                            data-change="-1"
+                            data-id="${escapeHTML(product.id)}"
+                            aria-label="Kurangi jumlah"
+                        >−</button>
 
-            return `
-                <article class="cart-item">
-                    <img
-                        src="${escapeHTML(product.image)}"
-                        alt="${escapeHTML(product.name)}"
-                    >
+                        <span>${quantity}</span>
 
-                    <div>
-                        <h4>${escapeHTML(product.name)}</h4>
-                        <p>${rupiah(product.price)} / hari</p>
+                        <button
+                            type="button"
+                            data-change="1"
+                            data-id="${escapeHTML(product.id)}"
+                            aria-label="Tambah jumlah"
+                            ${quantity >= Number(product.stock) ? "disabled" : ""}
+                        >+</button>
 
-                        <div class="quantity-controls">
-                            <button
-                                data-change="-1"
-                                data-id="${product.id}"
-                                aria-label="Kurangi jumlah"
-                            >−</button>
-
-                            <span>${quantity}</span>
-
-                            <button
-                                data-change="1"
-                                data-id="${product.id}"
-                                aria-label="Tambah jumlah"
-                                ${cannotAddMore ? "disabled" : ""}
-                            >+</button>
-                        </div>
+                        <button
+                            type="button"
+                            class="remove-cart-btn"
+                            data-remove="${escapeHTML(product.id)}"
+                        >
+                            Hapus
+                        </button>
                     </div>
-
-                    <button
-                        class="remove-item"
-                        data-remove="${product.id}"
-                        aria-label="Hapus ${escapeHTML(product.name)}"
-                    >×</button>
-                </article>
-            `;
-        }).join("");
+                </div>
+            </article>
+        `).join("");
     }
 
     const days = getRentalDays();
     const subtotal = getSubtotal();
-    const invalidDates = days < 1;
 
-    $("#rentalDuration").textContent = invalidDates ? "-" : `${days} hari`;
-    $("#subtotal").textContent = rupiah(subtotal);
-    $("#grandTotal").textContent = rupiah(subtotal * (days || 0));
+    if (rentalDuration) {
+        rentalDuration.textContent = days > 0 ? `${days} hari` : "-";
+    }
+
+    if (subtotalElement) {
+        subtotalElement.textContent = rupiah(subtotal);
+    }
+
+    if (grandTotalElement) {
+        grandTotalElement.textContent = rupiah(subtotal * days);
+    }
 
     if (checkoutButton) {
-        checkoutButton.disabled = entries.length === 0 || invalidDates;
+        checkoutButton.disabled = entries.length === 0 || days < 1;
     }
 }
 
@@ -991,26 +717,19 @@ cartItems?.addEventListener("click", (event) => {
 
     if (changeButton) {
         changeQuantity(
-            Number(changeButton.dataset.id),
+            changeButton.dataset.id,
             Number(changeButton.dataset.change)
         );
     }
 
     if (removeButton) {
-        delete state.cart[Number(removeButton.dataset.remove)];
-
-        saveCart();
-
-        renderProducts();
-        renderCart();
-
-        showToast("Produk dihapus dari keranjang.");
+        removeFromCart(removeButton.dataset.remove);
     }
 });
 
-// ========================================
-// TANGGAL PENYEWAAN
-// ========================================
+// =========================================================
+// 10. TANGGAL PENYEWAAN
+// =========================================================
 
 function setupDates() {
     if (!startDateInput || !endDateInput) return;
@@ -1026,15 +745,19 @@ function setupDates() {
     startDateInput.min = todayISO;
     endDateInput.min = tomorrowISO;
 
-    startDateInput.value = todayISO;
-    endDateInput.value = tomorrowISO;
+    if (!startDateInput.value) {
+        startDateInput.value = todayISO;
+    }
+
+    if (!endDateInput.value || endDateInput.value <= startDateInput.value) {
+        endDateInput.value = tomorrowISO;
+    }
 }
 
 startDateInput?.addEventListener("change", () => {
     if (!startDateInput.value) return;
 
     const nextDay = new Date(`${startDateInput.value}T00:00:00`);
-
     nextDay.setDate(nextDay.getDate() + 1);
 
     const minimumEnd = dateToLocalISO(nextDay);
@@ -1048,191 +771,347 @@ startDateInput?.addEventListener("change", () => {
     renderCart();
 });
 
-endDateInput?.addEventListener("change", () => {
+endDateInput?.addEventListener("change", renderCart);
+
+// =========================================================
+// 11. BUKA KERANJANG
+// =========================================================
+
+cartFab?.addEventListener("click", () => {
+    openModal(cartModal);
     renderCart();
 });
 
-// ========================================
-// BUKA DAN TUTUP KERANJANG
-// ========================================
+// =========================================================
+// 12. CHECKOUT WHATSAPP
+// =========================================================
 
-function openCart() {
-    if (!cartModal) return;
+function generateOrderId() {
+    const timestamp = Date.now().toString().slice(-7);
+    const random = Math.floor(100 + Math.random() * 900);
 
-    cartModal.hidden = false;
-    document.body.classList.add("modal-open");
-
-    renderCart();
+    return `${timestamp}${random}`;
 }
 
-function closeCart() {
-    if (!cartModal) return;
-
-    cartModal.hidden = true;
-    document.body.classList.remove("modal-open");
-}
-
-$("#cartFab")?.addEventListener("click", openCart);
-
-cartModal?.addEventListener("click", (event) => {
-    if (event.target === cartModal) {
-        closeCart();
-    }
-});
-
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && cartModal && !cartModal.hidden) {
-        closeCart();
-    }
-
-    if (event.key === "Escape" && historyModal && !historyModal.hidden) {
-        closeHistory();
-    }
-});
-
-// ========================================
-// CHECKOUT DAN WHATSAPP
-// ========================================
-
-checkoutButton?.addEventListener("click", () => {
-    const entries = Object.entries(state.cart);
+function checkout() {
+    const entries = getCartEntries();
 
     if (entries.length === 0) {
         showToast("Keranjang masih kosong.");
         return;
     }
 
-    const customerNameInput = $("#customerName");
-    const customerNoteInput = $("#customerNote");
-
     const customerName = customerNameInput?.value.trim() || "";
-    const note = customerNoteInput?.value.trim() || "";
-
-    const start = startDateInput.value;
-    const end = endDateInput.value;
+    const customerNote = customerNoteInput?.value.trim() || "";
 
     if (!customerName) {
         customerNameInput?.focus();
-
         showToast("Masukkan nama penyewa terlebih dahulu.");
         return;
     }
 
-    if (!start || !end || end <= start) {
+    const start = startDateInput?.value;
+    const end = endDateInput?.value;
+    const days = getRentalDays();
+
+    if (!start || !end || days < 1) {
         showToast("Pilih tanggal sewa yang valid.");
         return;
     }
 
-    if (!WHATSAPP_NUMBER.trim()) {
-        showToast("Nomor WhatsApp belum ditentukan.");
+    if (!/^\d{10,15}$/.test(WHATSAPP_NUMBER)) {
+        showToast("Nomor WhatsApp belum dikonfigurasi.");
         return;
     }
 
-    const days = getRentalDays();
-    const subtotalPerDay = getSubtotal();
-    const grandTotal = subtotalPerDay * days;
+    const subtotal = getSubtotal();
+    const total = subtotal * days;
+    const orderId = generateOrderId();
 
-    const randomOrderNumber = Math.floor(1000 + Math.random() * 9000);
-
-    const cartItemsData = entries.map(([id, quantity]) => {
-        const product = getProduct(id);
-
-        return {
-            id: Number(id),
-            name: product ? product.name : "Produk",
-            price: product ? product.price : 0,
-            quantity: Number(quantity)
-        };
-    });
-
-    const lines = [
-        "*PERMINTAAN SEWA LENSAKU*",
-        "",
-        `Nomor pesanan: #${randomOrderNumber}`,
-        `Nama: ${customerName}`,
-        `Tanggal mulai: ${start}`,
-        `Tanggal selesai: ${end}`,
-        `Durasi: ${days} hari`,
-        "",
-        "*Daftar perlengkapan:*"
-    ];
-
-    entries.forEach(([id, quantity]) => {
-        const product = getProduct(id);
-
-        if (!product) return;
-
-        lines.push(
-            `- ${product.name} x${quantity}`,
-            `  ${rupiah(product.price)} x ${quantity} x ${days} hari`
-        );
-    });
-
-    lines.push(
-        "",
-        `Subtotal per hari: ${rupiah(subtotalPerDay)}`,
-        `*Estimasi total: ${rupiah(grandTotal)}*`,
-        "",
-        `Catatan: ${note || "-"}`,
-        "",
-        "Mohon konfirmasi ketersediaan barang dan ketentuan sewa. Terima kasih."
-    );
-
-    const whatsappURL =
-        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+    const orderItems = entries.map(({ product, quantity }) => ({
+        id: product.id,
+        name: product.name,
+        brand: product.brand || "",
+        price: Number(product.price),
+        quantity
+    }));
 
     const newOrder = {
-        orderId: randomOrderNumber,
-        customerName: customerName,
+        orderId,
+        customerName,
         startDate: start,
         endDate: end,
-        days: days,
-        items: cartItemsData,
-        total: grandTotal,
-        status: "pending",
-        createdAt: new Date().toLocaleDateString("id-ID")
+        days,
+        items: orderItems,
+        subtotal,
+        total,
+        note: customerNote,
+        status: "Menunggu Konfirmasi",
+        createdAt: new Date().toISOString()
     };
 
-    let orderHistory =
-        JSON.parse(localStorage.getItem("lensaku_history")) || [];
+    const history = readStorage(STORAGE_KEYS.history, []);
 
-    orderHistory.unshift(newOrder);
+    history.unshift(newOrder);
 
-    if (orderHistory.length > 20) {
-        orderHistory.pop();
+    if (!writeStorage(STORAGE_KEYS.history, history)) {
+        showToast("Pesanan gagal disimpan. Coba lagi.");
+        return;
     }
 
-    localStorage.setItem(
-        "lensaku_history",
-        JSON.stringify(orderHistory)
-    );
+    const message = [
+        "*PERMINTAAN SEWA LENSAKU*",
+        "",
+        `Nomor pesanan: #${orderId}`,
+        `Nama penyewa: ${customerName}`,
+        `Tanggal mulai: ${formatDate(start)}`,
+        `Tanggal selesai: ${formatDate(end)}`,
+        `Durasi: ${days} hari`,
+        "",
+        "*Daftar perlengkapan:*",
+        ...orderItems.map((item) =>
+            `- ${item.name} x${item.quantity}\n  ${rupiah(item.price)} x ${item.quantity} x ${days} hari`
+        ),
+        "",
+        `Subtotal per hari: ${rupiah(subtotal)}`,
+        `*Estimasi total: ${rupiah(total)}*`,
+        "",
+        `Catatan: ${customerNote || "-"}`,
+        "",
+        "Mohon konfirmasi ketersediaan barang dan ketentuan sewa. Terima kasih."
+    ].join("\n");
 
-    window.open(
-        whatsappURL,
-        "_blank",
-        "noopener,noreferrer"
-    );
+    const whatsappURL =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+
+    // Buka WhatsApp setelah riwayat berhasil disimpan.
+    window.open(whatsappURL, "_blank", "noopener,noreferrer");
 
     state.cart = {};
-
     saveCart();
 
-    customerNameInput.value = "";
-    customerNoteInput.value = "";
+    if (customerNameInput) customerNameInput.value = "";
+    if (customerNoteInput) customerNoteInput.value = "";
 
     setupDates();
-
     renderProducts();
     renderCart();
+    closeModal(cartModal);
 
-    closeCart();
+    showToast(`Pesanan #${orderId} berhasil disimpan.`);
+}
 
-    showToast("Pesanan berhasil dibuat, mengalihkan ke WhatsApp...");
+checkoutButton?.addEventListener("click", checkout);
+
+// =========================================================
+// 13. RIWAYAT PENYEWAAN
+// =========================================================
+
+function getOrderHistory() {
+    const history = readStorage(STORAGE_KEYS.history, []);
+    return Array.isArray(history) ? history : [];
+}
+
+function renderHistory() {
+    if (!historyItemsList) return;
+
+    const history = getOrderHistory();
+
+    if (history.length === 0) {
+        historyItemsList.innerHTML = `
+            <div class="empty-cart">
+                Belum ada riwayat penyewaan di perangkat ini.
+            </div>
+        `;
+        return;
+    }
+
+    historyItemsList.innerHTML = history.map((order) => {
+        const items = Array.isArray(order.items) ? order.items : [];
+
+        return `
+            <article class="history-item">
+                <div class="history-item-header">
+                    <strong>Pesanan #${escapeHTML(order.orderId)}</strong>
+                    <span>${escapeHTML(order.status || "Menunggu Konfirmasi")}</span>
+                </div>
+
+                <p>Nama: ${escapeHTML(order.customerName || "-")}</p>
+
+                <p>
+                    Periode:
+                    ${escapeHTML(formatDate(order.startDate))}
+                    -
+                    ${escapeHTML(formatDate(order.endDate))}
+                </p>
+
+                <p>Durasi: ${Number(order.days) || 0} hari</p>
+
+                <div class="history-product-list">
+                    ${items.map((item) => `
+                        <div>
+                            ${escapeHTML(item.name)}
+                            × ${Number(item.quantity) || 0}
+                        </div>
+                    `).join("")}
+                </div>
+
+                <div class="history-total">
+                    <span>Estimasi total</span>
+                    <strong>${rupiah(order.total)}</strong>
+                </div>
+            </article>
+        `;
+    }).join("");
+}
+
+historyNavBtn?.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    renderHistory();
+    openModal(historyModal);
+
+    navLinks?.classList.remove("open");
 });
 
-// ========================================
-// KATEGORI FOOTER
-// ========================================
+// =========================================================
+// 14. CEK PESANAN
+// =========================================================
+
+function openTracking() {
+    openModal(trackingModal);
+
+    if (trackingResult) {
+        trackingResult.innerHTML = `
+            <p>Masukkan nomor pesanan untuk melihat statusnya.</p>
+        `;
+    }
+
+    navLinks?.classList.remove("open");
+}
+
+
+function trackOrder() {
+    // Hilangkan tanda # dan spasi dari nomor pesanan.
+    const code = trackingCodeInput?.value
+        .trim()
+        .replace(/^#/, "")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+
+    if (!code) {
+        trackingCodeInput?.focus();
+        showToast("Masukkan nomor pesanan terlebih dahulu.");
+        return;
+    }
+
+    const order = getOrderHistory().find(
+        (item) =>
+            String(item.orderId)
+                .trim()
+                .replace(/^#/, "")
+                .toLowerCase() === code
+    );
+
+    if (!trackingResult) return;
+
+    if (!order) {
+        trackingResult.innerHTML = `
+            <div class="empty-state">
+                Pesanan tidak ditemukan. Pastikan nomor pesanan benar
+                dan gunakan perangkat serta browser yang sama
+                saat melakukan pemesanan.
+            </div>
+        `;
+        return;
+    }
+
+    trackingResult.innerHTML = `
+        <div class="tracking-card">
+            <h3>Pesanan #${escapeHTML(order.orderId)}</h3>
+
+            <p>
+                <strong>Status:</strong>
+                ${escapeHTML(order.status || "Menunggu Konfirmasi")}
+            </p>
+
+            <p>
+                <strong>Nama:</strong>
+                ${escapeHTML(order.customerName || "-")}
+            </p>
+
+            <p>
+                <strong>Periode:</strong>
+                ${escapeHTML(formatDate(order.startDate))}
+                -
+                ${escapeHTML(formatDate(order.endDate))}
+            </p>
+
+            <p>
+                <strong>Durasi:</strong>
+                ${Number(order.days) || 0} hari
+            </p>
+
+            <p>
+                <strong>Total:</strong>
+                ${rupiah(order.total)}
+            </p>
+        </div>
+    `;
+}
+
+trackingSearchBtn?.addEventListener("click", trackOrder);
+
+trackingCodeInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        trackOrder();
+    }
+});
+
+$("#trackingNavBtn")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    openTracking();
+});
+
+// =========================================================
+// 15. NAVIGASI MOBILE
+// =========================================================
+
+menuToggle?.addEventListener("click", () => {
+    const isOpen = navLinks?.classList.toggle("open");
+
+    menuToggle.setAttribute(
+        "aria-expanded",
+        String(Boolean(isOpen))
+    );
+});
+
+document.addEventListener("click", (event) => {
+    if (!navLinks || !menuToggle) return;
+
+    const clickedInsideNav = navLinks.contains(event.target);
+    const clickedToggle = menuToggle.contains(event.target);
+
+    if (
+        navLinks.classList.contains("open") &&
+        !clickedInsideNav &&
+        !clickedToggle
+    ) {
+        navLinks.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+    }
+});
+
+navLinks?.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+        navLinks.classList.remove("open");
+        menuToggle?.setAttribute("aria-expanded", "false");
+    });
+});
+
+// =========================================================
+// 16. KATEGORI FOOTER
+// =========================================================
 
 document.querySelectorAll("[data-footer-category]").forEach((link) => {
     link.addEventListener("click", () => {
@@ -1248,20 +1127,20 @@ document.querySelectorAll("[data-footer-category]").forEach((link) => {
         });
 
         renderProducts();
+
+        $("#catalog")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
     });
 });
 
-// ========================================
-// KONTAK WHATSAPP
-// ========================================
+// =========================================================
+// 17. KONTAK WHATSAPP
+// =========================================================
 
 $("#contactLink")?.addEventListener("click", (event) => {
     event.preventDefault();
-
-    if (!WHATSAPP_NUMBER.trim()) {
-        showToast("Nomor WhatsApp belum dikonfigurasi.");
-        return;
-    }
 
     window.open(
         `https://wa.me/${WHATSAPP_NUMBER}`,
@@ -1270,68 +1149,9 @@ $("#contactLink")?.addEventListener("click", (event) => {
     );
 });
 
-// ========================================
-// CEK PENYEWAAN KEDALUWARSA
-// ========================================
-
-function checkExpiredRentals() {
-    const activeRentals =
-        JSON.parse(localStorage.getItem("lensaku_active_rentals")) || [];
-
-    let orderHistory =
-        JSON.parse(localStorage.getItem("lensaku_history")) || [];
-
-    const today = dateToLocalISO(new Date());
-
-    let dataChanged = false;
-
-    const remainingRentals = activeRentals.filter(rental => {
-        if (rental.endDate < today) {
-            rental.items.forEach(item => {
-                const product = getProduct(item.id);
-
-                if (product) {
-                    product.stock += item.quantity;
-                }
-            });
-
-            const targetOrder = orderHistory.find(
-                order => order.orderId === rental.orderId
-            );
-
-            if (targetOrder) {
-                targetOrder.status = "completed";
-            }
-
-            dataChanged = true;
-
-            return false;
-        }
-
-        return true;
-    });
-
-    if (dataChanged) {
-        localStorage.setItem(
-            "lensaku_active_rentals",
-            JSON.stringify(remainingRentals)
-        );
-
-        localStorage.setItem(
-            "lensaku_history",
-            JSON.stringify(orderHistory)
-        );
-
-        localStorage.setItem(
-            "lensaku_products",
-            JSON.stringify(products)
-        );
-    }
-}
-
-// ========================================
-// INISIALISASI
-// ========================================
+// =========================================================
+// 18. TAHUN FOOTER
+// =========================================================
 
 const currentYear = $("#currentYear");
 
@@ -1339,164 +1159,42 @@ if (currentYear) {
     currentYear.textContent = new Date().getFullYear();
 }
 
-setupDates();
-loadProducts();
+// =========================================================
+// 19. SINKRONISASI DATA ANTAR TAB
+// =========================================================
 
-// ========================================
-// DETAIL PRODUK (MODAL)
-// ========================================
-
-const productDetailModal = $("#productDetailModal");
-const detailProductImage = $("#detailProductImage");
-const detailProductBrand = $("#detailProductBrand");
-const detailProductName = $("#detailProductName");
-const detailProductCategory = $("#detailProductCategory");
-const detailProductPrice = $("#detailProductPrice");
-const detailProductDescription = $("#detailProductDescription");
-const detailProductStock = $("#detailProductStock");
-const detailAddToCartBtn = $("#detailAddToCartBtn");
-
-let activeDetailProductId = null;
-
-function openProductDetail(productId) {
-    const product = getProduct(productId);
-
-    if (!product || !productDetailModal) return;
-
-    activeDetailProductId = product.id;
-
-    if (detailProductImage) {
-        detailProductImage.src = product.image;
-        detailProductImage.alt = product.name;
+window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEYS.products) {
+        products = loadProducts();
+        renderProducts();
+        renderCart();
     }
 
-    if (detailProductBrand) {
-        detailProductBrand.textContent = (product.brand || "").toUpperCase();
+    if (event.key === STORAGE_KEYS.history) {
+        renderHistory();
     }
 
-    if (detailProductName) {
-        detailProductName.textContent = product.name;
+    if (event.key === STORAGE_KEYS.cart) {
+        state.cart = readStorage(STORAGE_KEYS.cart, {});
+        renderCart();
+    }
+});
+
+// =========================================================
+// 20. INISIALISASI
+// =========================================================
+
+function initializeLensaku() {
+    setupDates();
+
+    renderProducts();
+    renderCart();
+
+    if (currentYear) {
+        currentYear.textContent = new Date().getFullYear();
     }
 
-    if (detailProductCategory) {
-        detailProductCategory.textContent = product.category || "Lainnya";
-    }
-
-    if (detailProductPrice) {
-        detailProductPrice.textContent = `${rupiah(product.price)} / hari`;
-    }
-
-    if (detailProductDescription) {
-        detailProductDescription.textContent =
-            product.description || "Tidak ada deskripsi.";
-    }
-
-    if (detailProductStock) {
-        detailProductStock.textContent = formatAvailability(product);
-    }
-
-    const specsContainer = $("#detailProductSpecs");
-
-    if (specsContainer) {
-        const specsList = product.specs || [
-            "Kondisi fisik: Mulus 98% (Normal & Siap Pakai)",
-            "Kelengkapan: Unit, Baterai Original, & Charger",
-            "Garansi fungsi 1x24 jam setelah barang diterima"
-        ];
-
-        specsContainer.innerHTML = specsList
-            .map(spec => `<li>${escapeHTML(spec)}</li>`)
-            .join("");
-    }
-
-    productDetailModal.hidden = false;
-
-    document.body.classList.add("modal-open");
+    console.log("Lensaku berhasil dijalankan.");
 }
 
-function closeProductDetail() {
-    if (productDetailModal) {
-        productDetailModal.hidden = true;
-    }
-
-    document.body.classList.remove("modal-open");
-
-    activeDetailProductId = null;
-}
-
-productGrid?.addEventListener("click", (event) => {
-    const addButton = event.target.closest("[data-add]");
-
-    if (addButton) return;
-
-    const card = event.target.closest(".product-card");
-
-    if (!card) return;
-
-    const addBtnInside = card.querySelector("[data-add]");
-
-    if (addBtnInside) {
-        openProductDetail(Number(addBtnInside.dataset.add));
-    }
-});
-
-detailAddToCartBtn?.addEventListener("click", () => {
-    if (activeDetailProductId !== null) {
-        addToCart(activeDetailProductId);
-        closeProductDetail();
-    }
-});
-
-productDetailModal?.addEventListener("click", (event) => {
-    if (event.target === productDetailModal) {
-        closeProductDetail();
-    }
-});
-
-// ========================================
-// TOMBOL TUTUP MODAL
-// ========================================
-
-document.querySelectorAll("[data-close]").forEach((button) => {
-    button.addEventListener("click", () => {
-        closeCart();
-        closeHistory();
-        closeProductDetail();
-    });
-});
-
-document.addEventListener("keydown", (event) => {
-    if (
-        event.key === "Escape" &&
-        productDetailModal &&
-        !productDetailModal.hidden
-    ) {
-        closeProductDetail();
-    }
-});
-
-// ========================================
-// NAVIGASI AKTIF SAAT SCROLL
-// ========================================
-
-window.addEventListener("scroll", () => {
-    let current = "";
-
-    const sections = document.querySelectorAll("section[id]");
-
-    sections.forEach((section) => {
-        const sectionTop = section.offsetTop;
-
-        if (window.scrollY >= sectionTop - 100) {
-            current = section.getAttribute("id");
-        }
-    });
-
-    document.querySelectorAll(".nav-link").forEach((link) => {
-        link.classList.remove("active");
-
-        if (link.getAttribute("href") === `#${current}`) {
-            link.classList.add("active");
-        }
-    });
-});
+initializeLensaku();

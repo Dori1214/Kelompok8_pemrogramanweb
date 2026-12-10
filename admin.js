@@ -1,17 +1,109 @@
+
 "use strict";
 
-const toastElement = document.getElementById("toast");
+// ======================================================
+// LENSAKU ADMIN — ADMIN.JS
+// ======================================================
 
+// LOGIN
+// Catatan: Login ini hanya pembatas tampilan, bukan
+// sistem autentikasi yang aman untuk website publik.
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "lensa";
+
+const STORAGE_KEYS = {
+    logged: "lensaku_logged",
+    history: "lensaku_history",
+    activeRentals: "lensaku_active_rentals",
+    products: "lensaku_products"
+};
+
+const $ = (selector) => document.querySelector(selector);
+
+const toastElement = $("#toast");
+
+// ======================================================
+// STORAGE
+// ======================================================
+
+function readStorage(key, fallback = []) {
+    try {
+        const value = localStorage.getItem(key);
+
+        if (!value) return fallback;
+
+        const parsed = JSON.parse(value);
+        return parsed ?? fallback;
+    } catch (error) {
+        console.error(`Gagal membaca ${key}:`, error);
+        return fallback;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (error) {
+        console.error(`Gagal menyimpan ${key}:`, error);
+        showToast("Gagal menyimpan data. Periksa penyimpanan browser.");
+        return false;
+    }
+}
+
+function getOrderHistory() {
+    const data = readStorage(STORAGE_KEYS.history, []);
+    return Array.isArray(data) ? data : [];
+}
+
+function getActiveRentals() {
+    const data = readStorage(STORAGE_KEYS.activeRentals, []);
+    return Array.isArray(data) ? data : [];
+}
+
+function getProducts() {
+    const data = readStorage(STORAGE_KEYS.products, []);
+    return Array.isArray(data) ? data : [];
+}
+
+function saveAllData(history, activeRentals, products) {
+    try {
+        localStorage.setItem(
+            STORAGE_KEYS.history,
+            JSON.stringify(history)
+        );
+
+        localStorage.setItem(
+            STORAGE_KEYS.activeRentals,
+            JSON.stringify(activeRentals)
+        );
+
+        localStorage.setItem(
+            STORAGE_KEYS.products,
+            JSON.stringify(products)
+        );
+
+        return true;
+    } catch (error) {
+        console.error("Gagal menyimpan data:", error);
+        showToast("Gagal menyimpan perubahan data.");
+        return false;
+    }
+}
+
+// ======================================================
+// UTILITAS
+// ======================================================
 
 function showToast(message) {
     if (!toastElement) {
         alert(message);
         return;
     }
+
     toastElement.textContent = message;
     toastElement.classList.add("show");
+
     setTimeout(() => {
         toastElement.classList.remove("show");
     }, 2600);
@@ -25,673 +117,1001 @@ function rupiah(amount) {
     }).format(Number(amount) || 0);
 }
 
-// Cek Status Login Saat Halaman Dimuat
-function updateView() {
-    const loginSec = document.getElementById("loginSection");
-    const dashSec = document.getElementById("dashboardSection");
-    
-    const isLogged = sessionStorage.getItem("lensaku_logged") === "yes";
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
 
-    if (isLogged) {
-        if (loginSec) loginSec.style.display = "none";
-        if (dashSec) dashSec.style.display = "flex";
+        return entities[char];
+    });
+}
+
+function getTodayISO() {
+    const today = new Date();
+
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function getOrderById(orderId, history = getOrderHistory()) {
+    return history.find(
+        order => String(order.orderId) === String(orderId)
+    );
+}
+
+function validOrder(order) {
+    return Boolean(
+        order &&
+        order.orderId !== undefined &&
+        Array.isArray(order.items) &&
+        order.items.length > 0
+    );
+}
+
+function normalizeStatus(order) {
+    const allowedStatuses = [
+        "pending",
+        "active",
+        "completed",
+        "rejected"
+    ];
+
+    if (!allowedStatuses.includes(order.status)) {
+        order.status = "pending";
+    }
+
+    return order.status;
+}
+
+// ======================================================
+// LOGIN DAN LOGOUT
+// ======================================================
+
+function updateView() {
+    const loginSection = $("#loginSection");
+    const dashboardSection = $("#dashboardSection");
+
+    const isLoggedIn =
+        sessionStorage.getItem(STORAGE_KEYS.logged) === "yes";
+
+    if (loginSection) {
+        loginSection.style.display = isLoggedIn ? "none" : "flex";
+    }
+
+    if (dashboardSection) {
+        dashboardSection.style.display = isLoggedIn ? "flex" : "none";
+    }
+
+    if (isLoggedIn) {
         loadAdminData();
-    } else {
-        if (loginSec) loginSec.style.display = "flex";
-        if (dashSec) dashSec.style.display = "none";
     }
 }
 
 function processLogin() {
-    const uInput = document.getElementById("adminUser")?.value.trim() || "";
-    const pInput = document.getElementById("adminPass")?.value.trim() || "";
+    const username = $("#adminUser")?.value.trim() || "";
+    const password = $("#adminPass")?.value.trim() || "";
 
-    if (uInput === ADMIN_USER && pInput === ADMIN_PASS) {
-        sessionStorage.setItem("lensaku_logged", "yes");
+    if (username === ADMIN_USER && password === ADMIN_PASS) {
+        sessionStorage.setItem(STORAGE_KEYS.logged, "yes");
+
         showToast("Login berhasil!");
-        setTimeout(() => {
-            updateView();
-        }, 400);
+
+        updateView();
     } else {
-        showToast("Username atau Password salah!");
+        showToast("Username atau password salah!");
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function logout() {
+    sessionStorage.removeItem(STORAGE_KEYS.logged);
+
+    showToast("Berhasil keluar.");
+
     updateView();
-
-    // Tombol Login
-    const loginBtn = document.getElementById("loginBtn");
-    loginBtn?.addEventListener("click", processLogin);
-
-    // Fitur Tekan Enter untuk Login
-    const adminUser = document.getElementById("adminUser");
-    const adminPass = document.getElementById("adminPass");
-
-    const handleEnter = (e) => {
-        if (e.key === "Enter") {
-            e.preventDefault();
-            processLogin();
-        }
-    };
-
-    adminUser?.addEventListener("keydown", handleEnter);
-    adminPass?.addEventListener("keydown", handleEnter);
-
-    // Tombol Logout
-    const logoutBtn = document.getElementById("logoutBtn");
-    logoutBtn?.addEventListener("click", () => {
-        sessionStorage.removeItem("lensaku_logged");
-        showToast("Berhasil keluar.");
-        updateView();
-    });
-
-    // Event Listener untuk Pencarian & Filter
-    document.getElementById("searchOrderInput")?.addEventListener("input", loadAdminData);
-    document.getElementById("filterStatusSelect")?.addEventListener("change", loadAdminData);
-
-    document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
-        const orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-
-        if (orderHistory.length === 0) {
-            showToast("Tidak ada data transaksi untuk di-export.");
-            return;
-        }
-
-        // Header Kolom CSV
-        let csvRows = [
-            ["ID Pesanan", "Nama Penyewa", "Tanggal Mulai", "Tanggal Selesai", "Durasi (Hari)", "Daftar Barang", "Total Biaya (Rp)", "Status", "Tanggal Buat"]
-        ];
-
-        // Isikan Baris Data
-        orderHistory.forEach(order => {
-            const itemsText = order.items ? order.items.map(i => `${i.name} (x${i.quantity})`).join("; ") : "-";
-            csvRows.push([
-                `"#${order.orderId}"`,
-                `"${order.customerName || 'Penyewa'}"`,
-                `"${order.startDate}"`,
-                `"${order.endDate}"`,
-                order.days || 1,
-                `"${itemsText}"`,
-                order.total || 0,
-                `"${order.status || 'pending'}"`,
-                `"${order.createdAt || order.date || '-'}"`
-            ]);
-        });
-
-        // Format menjadi string CSV dengan BOM untuk Excel
-        const csvString = "\uFEFF" + csvRows.map(e => e.join(",")).join("\n");
-        const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Laporan_Transaksi_Lensaku_${new Date().toISOString().split('T')[0]}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        showToast("Laporan transaksi berhasil diunduh!");
-    });
-});
-
-function getTodayISO() {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
 }
 
+// ======================================================
+// STATISTIK DAN DAFTAR PESANAN
+// ======================================================
+
 function loadAdminData() {
-    let orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
+    const history = getOrderHistory();
 
-    // 1. Amankan status bawaan
-    orderHistory = orderHistory.map(o => {
-        if (!o.status) o.status = "pending";
-        return o;
-    });
+    history.forEach(normalizeStatus);
 
-    // 2. Hitung statistik keseluruhan
-    const totalOrders = orderHistory.length;
-    const pendingOrders = orderHistory.filter(o => o.status === "pending").length;
-    const activeCount = orderHistory.filter(o => o.status === "active").length;
-    const completedCount = orderHistory.filter(o => o.status === "completed").length;
+    const totalOrders = history.length;
 
-    if (document.getElementById("totalOrdersCount")) document.getElementById("totalOrdersCount").textContent = totalOrders;
-    if (document.getElementById("pendingOrdersCount")) document.getElementById("pendingOrdersCount").textContent = pendingOrders;
-    if (document.getElementById("activeRentalsCount")) document.getElementById("activeRentalsCount").textContent = activeCount;
-    if (document.getElementById("completedOrdersCount")) document.getElementById("completedOrdersCount").textContent = completedCount;
+    const pendingCount = history.filter(
+        order => order.status === "pending"
+    ).length;
 
-    // 3. Terapkan Filter & Pencarian
-    const searchVal = document.getElementById("searchOrderInput")?.value.trim().toLowerCase() || "";
-    const filterStatus = document.getElementById("filterStatusSelect")?.value || "all";
+    const activeCount = history.filter(
+        order => order.status === "active"
+    ).length;
 
-    const filteredOrders = orderHistory.filter(order => {
-        const matchesSearch = String(order.orderId).toLowerCase().includes(searchVal) ||
-                              (order.customerName && order.customerName.toLowerCase().includes(searchVal));
-        const matchesStatus = filterStatus === "all" || order.status === filterStatus;
+    const completedCount = history.filter(
+        order => order.status === "completed"
+    ).length;
+
+    if ($("#totalOrdersCount")) {
+        $("#totalOrdersCount").textContent = totalOrders;
+    }
+
+    if ($("#pendingOrdersCount")) {
+        $("#pendingOrdersCount").textContent = pendingCount;
+    }
+
+    if ($("#activeRentalsCount")) {
+        $("#activeRentalsCount").textContent = activeCount;
+    }
+
+    if ($("#completedOrdersCount")) {
+        $("#completedOrdersCount").textContent = completedCount;
+    }
+
+    const searchValue =
+        $("#searchOrderInput")?.value.trim().toLowerCase() || "";
+
+    const filterStatus =
+        $("#filterStatusSelect")?.value || "all";
+
+    const filteredOrders = history.filter(order => {
+        const orderId = String(order.orderId || "").toLowerCase();
+
+        const customerName =
+            String(order.customerName || "").toLowerCase();
+
+        const matchesSearch =
+            orderId.includes(searchValue) ||
+            customerName.includes(searchValue);
+
+        const matchesStatus =
+            filterStatus === "all" ||
+            order.status === filterStatus;
 
         return matchesSearch && matchesStatus;
     });
 
-    const container = document.getElementById("adminOrderList");
+    renderOrders(filteredOrders);
+
+    // Simpan status default jika ada data lama.
+    writeStorage(STORAGE_KEYS.history, history);
+}
+
+// ======================================================
+// RENDER PESANAN
+// ======================================================
+
+function renderOrders(orders) {
+    const container = $("#adminOrderList");
+
     if (!container) return;
 
-    if (filteredOrders.length === 0) {
-        container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--muted); font-size: 13px;">Pesanan tidak ditemukan.</div>`;
+    if (!orders.length) {
+        container.innerHTML = `
+            <div class="empty-state"
+                style="text-align:center;padding:40px;color:var(--muted);">
+                Pesanan tidak ditemukan.
+            </div>
+        `;
         return;
     }
 
-    const todayISO = getTodayISO();
+    const today = getTodayISO();
 
-    // 4. Render hasil yang sudah difilter
-    container.innerHTML = filteredOrders.map((order) => {
-        const status = order.status || "pending";
-        
-        let badgeHtml = '';
-        let actionHtml = '';
-        let lateInfoHtml = '';
-
-        if (status === "pending") {
-            badgeHtml = '<span style="font-size: 10px; padding: 4px 10px; border-radius: 6px; font-weight: 800; background: rgba(249,115,22,0.15); color: #f97316;">MENUNGGU KONFIRMASI</span>';
-            actionHtml = `
-                <div style="display: flex; gap: 8px; width: 100%;">
-                    <button class="btn btn-primary" onclick="acceptOrder(${order.orderId})" style="font-size: 11px; padding: 8px 12px; flex: 1; background: #22c55e; border-color: #22c55e;">Terima</button>
-                    <button class="btn btn-outline" onclick="rejectOrder(${order.orderId})" style="font-size: 11px; padding: 8px 12px; flex: 1; color: #ff7777; border-color: rgba(255,119,119,0.3);">Tolak</button>
+    container.innerHTML = orders.map(order => {
+        if (!validOrder(order)) {
+            return `
+                <div style="padding:20px;color:#ef4444;">
+                    Data pesanan tidak valid.
                 </div>
             `;
-        } else if (status === "active") {
-            const isOverdue = order.endDate < todayISO;
+        }
+
+        const orderId = escapeHtml(order.orderId);
+        const customerName = escapeHtml(
+            order.customerName || "Penyewa"
+        );
+
+        const startDate = escapeHtml(order.startDate || "-");
+        const endDate = escapeHtml(order.endDate || "-");
+
+        const days = Math.max(1, Number(order.days) || 1);
+        const total = Number(order.total) || 0;
+
+        const itemsText = order.items.map(item => {
+            const name = escapeHtml(item.name || "Produk");
+            const quantity = Math.max(
+                0,
+                Number(item.quantity) || 0
+            );
+
+            return `${name} ×${quantity}`;
+        }).join(", ");
+
+        let badge = "";
+        let actions = "";
+        let lateInfo = "";
+
+        if (order.status === "pending") {
+            badge = `
+                <span style="color:#f97316;font-weight:800;">
+                    MENUNGGU KONFIRMASI
+                </span>
+            `;
+
+            actions = `
+                <button class="btn btn-primary"
+                    data-action="accept"
+                    data-order-id="${orderId}">
+                    Terima
+                </button>
+
+                <button class="btn btn-outline"
+                    data-action="reject"
+                    data-order-id="${orderId}">
+                    Tolak
+                </button>
+            `;
+        }
+
+        else if (order.status === "active") {
+            const isOverdue = endDate !== "-" && order.endDate < today;
 
             if (isOverdue) {
-                const endDateObj = new Date(`${order.endDate}T00:00:00Z`);
-                const todayObj = new Date(`${todayISO}T00:00:00Z`);
-                const overdueDays = Math.round((todayObj - endDateObj) / 86400000);
+                const end = new Date(`${order.endDate}T00:00:00`);
+                const now = new Date(`${today}T00:00:00`);
 
-                const dailyRate = (order.total / (order.days || 1));
-                const penaltyAmount = dailyRate * overdueDays;
+                const overdueDays = Math.max(
+                    1,
+                    Math.floor((now - end) / 86400000)
+                );
 
-                badgeHtml = `<span style="font-size: 10px; padding: 4px 10px; border-radius: 6px; font-weight: 800; background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.4);">TERLAMBAT ${overdueDays} HARI</span>`;
-                lateInfoHtml = `
-                    <div style="font-size: 11px; color: #ef4444; font-weight: bold; background: rgba(239,68,68,0.1); padding: 6px 10px; border-radius: 6px; margin-top: 4px;">
-                        Denda Keterlambatan: ${rupiah(penaltyAmount)} (${overdueDays} hr × ${rupiah(dailyRate)}/hr)
+                const dailyRate = total / days;
+                const penalty = dailyRate * overdueDays;
+
+                badge = `
+                    <span style="color:#ef4444;font-weight:800;">
+                        TERLAMBAT ${overdueDays} HARI
+                    </span>
+                `;
+
+                lateInfo = `
+                    <div style="color:#ef4444;font-weight:700;">
+                        Estimasi denda:
+                        ${rupiah(penalty)}
                     </div>
                 `;
             } else {
-                badgeHtml = '<span style="font-size: 10px; padding: 4px 10px; border-radius: 6px; font-weight: 800; background: rgba(37,99,235,0.15); color: #2563eb;">SEDANG DISEWA</span>';
+                badge = `
+                    <span style="color:#2563eb;font-weight:800;">
+                        SEDANG DISEWA
+                    </span>
+                `;
             }
 
-            actionHtml = `
-                <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
-                    <button class="btn btn-primary" onclick="forceReturnOrder(${order.orderId})" style="font-size: 11px; padding: 8px 12px; width: 100%; justify-content: center;">
-                        Selesaikan & Kembalikan
-                    </button>
-                    <button class="btn btn-outline" onclick="printInvoice(${order.orderId})" style="font-size: 11px; padding: 8px 12px; width: 100%; justify-content: center; color: #38bdf8; border-color: rgba(56,189,248,0.3);">
-                        Cetak Nota
-                    </button>
-                </div>
+            actions = `
+                <button class="btn btn-primary"
+                    data-action="return"
+                    data-order-id="${orderId}">
+                    Selesaikan & Kembalikan
+                </button>
+
+                <button class="btn btn-outline"
+                    data-action="print"
+                    data-order-id="${orderId}">
+                    Cetak Nota
+                </button>
             `;
-        } else if (status === "completed") {
-            badgeHtml = '<span style="font-size: 10px; padding: 4px 10px; border-radius: 6px; font-weight: 800; background: rgba(74,222,128,0.15); color: #4ade80;">SELESAI</span>';
-            actionHtml = `
-                <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
-                    <div style="font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 2px;">Penyewaan Selesai</div>
-                    <button class="btn btn-outline" onclick="printInvoice(${order.orderId})" style="font-size: 11px; padding: 8px 12px; width: 100%; justify-content: center; color: #38bdf8; border-color: rgba(56,189,248,0.3);">
-                        Cetak Nota
-                    </button>
-                </div>
+        }
+
+        else if (order.status === "completed") {
+            badge = `
+                <span style="color:#22c55e;font-weight:800;">
+                    SELESAI
+                </span>
             `;
-        } else if (status === "rejected") {
-            badgeHtml = '<span style="font-size: 10px; padding: 4px 10px; border-radius: 6px; font-weight: 800; background: rgba(239,68,68,0.15); color: #ef4444;">DITOLAK</span>';
-            actionHtml = `<div style="font-size: 11px; color: #ef4444; text-align: center;">Pesanan Ditolak</div>`;
+
+            actions = `
+                <button class="btn btn-outline"
+                    data-action="print"
+                    data-order-id="${orderId}">
+                    Cetak Nota
+                </button>
+            `;
+        }
+
+        else if (order.status === "rejected") {
+            badge = `
+                <span style="color:#ef4444;font-weight:800;">
+                    DITOLAK
+                </span>
+            `;
+
+            actions = `
+                <span style="color:#ef4444;">
+                    Pesanan ditolak
+                </span>
+            `;
         }
 
         return `
-            <div style="padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
-                <div style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                        <strong style="font-size: 15px; color: var(--text); font-family: 'Outfit', sans-serif;">Pesanan #${order.orderId} (${escapeHtml(order.customerName || 'Penyewa')})</strong>
-                        ${badgeHtml}
+            <div class="admin-order-card"
+                style="
+                    padding:20px;
+                    border:1px solid var(--border);
+                    border-radius:12px;
+                    background:var(--surface-2);
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    gap:20px;
+                    flex-wrap:wrap;
+                ">
+
+                <div style="
+                    flex:1;
+                    min-width:250px;
+                    display:flex;
+                    flex-direction:column;
+                    gap:8px;
+                ">
+
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                        gap:12px;
+                        flex-wrap:wrap;
+                    ">
+                        <strong>
+                            Pesanan #${orderId}
+                        </strong>
+
+                        ${badge}
                     </div>
-                    <div style="font-size: 11px; color: var(--muted);">
-                        Periode Sewa: <span style="color: var(--text); font-weight: 500;">${order.startDate} s/d ${order.endDate}</span> (${order.days} Hari)
+
+                    <div>
+                        Nama penyewa: ${customerName}
                     </div>
-                    <div style="font-size: 11px; color: #ddd;">
-                        <span style="color: var(--muted);">Barang:</span> ${order.items.map(i => `${i.name} ×${i.quantity}`).join(", ")}
+
+                    <div>
+                        Periode sewa:
+                        ${startDate} s/d ${endDate}
+                        (${days} hari)
                     </div>
-                    <div style="font-size: 12px; font-weight: bold; color: var(--orange);">
-                        Total Sewa: ${rupiah(order.total)}
+
+                    <div>
+                        Barang: ${itemsText}
                     </div>
-                    ${lateInfoHtml}
+
+                    <div>
+                        Total sewa: ${rupiah(total)}
+                    </div>
+
+                    ${lateInfo}
+
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 8px; justify-content: center; min-width: 180px;">
-                    ${actionHtml}
+                <div style="
+                    display:flex;
+                    flex-direction:column;
+                    gap:8px;
+                    min-width:180px;
+                ">
+                    ${actions}
                 </div>
+
             </div>
         `;
     }).join("");
 }
 
-function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, function(m) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
-    });
-}
+// ======================================================
+// AKSI PESANAN
+// ======================================================
 
-window.acceptOrder = function(orderId) {
-    let orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-    let activeRentals = JSON.parse(localStorage.getItem("lensaku_active_rentals")) || [];
-    let products = JSON.parse(localStorage.getItem("lensaku_products")) || [];
+function acceptOrder(orderId) {
+    const history = getOrderHistory();
+    const activeRentals = getActiveRentals();
+    const products = getProducts();
 
-    const targetOrder = orderHistory.find(o => o.orderId === orderId);
-    if (!targetOrder) return;
+    const order = getOrderById(orderId, history);
 
-    let isStockSufficient = true;
-    for (const item of targetOrder.items) {
-        const prod = products.find(p => p.id === item.id);
-        if (!prod || prod.stock < item.quantity) {
-            isStockSufficient = false;
-            break;
-        }
-    }
-
-    if (!isStockSufficient) {
-        showToast("Gagal: Stok tidak mencukupi untuk pesanan ini!");
+    if (!order || !validOrder(order)) {
+        showToast("Data pesanan tidak valid.");
         return;
     }
 
-    targetOrder.items.forEach(item => {
-        const prod = products.find(p => p.id === item.id);
-        if (prod) prod.stock -= item.quantity;
+    if (order.status !== "pending") {
+        showToast("Pesanan ini sudah diproses.");
+        return;
+    }
+
+    // Periksa seluruh stok sebelum mengurangi stok.
+    for (const item of order.items) {
+        const product = products.find(
+            product => String(product.id) === String(item.id)
+        );
+
+        const quantity = Number(item.quantity);
+
+        if (
+            !product ||
+            !Number.isFinite(quantity) ||
+            quantity <= 0 ||
+            Number(product.stock) < quantity
+        ) {
+            showToast(
+                `Stok ${item.name || "produk"} tidak mencukupi.`
+            );
+            return;
+        }
+    }
+
+    // Kurangi stok setelah semua barang lolos pemeriksaan.
+    order.items.forEach(item => {
+        const product = products.find(
+            product => String(product.id) === String(item.id)
+        );
+
+        product.stock =
+            Number(product.stock) - Number(item.quantity);
     });
 
-    targetOrder.status = "active";
-    activeRentals.push(targetOrder);
+    order.status = "active";
 
-    localStorage.setItem("lensaku_history", JSON.stringify(orderHistory));
-    localStorage.setItem("lensaku_active_rentals", JSON.stringify(activeRentals));
-    localStorage.setItem("lensaku_products", JSON.stringify(products));
+    const alreadyActive = activeRentals.some(
+        rental => String(rental.orderId) === String(order.orderId)
+    );
 
-    loadAdminData();
-    showToast("Pesanan diterima & stok dikurangi.");
-};
-
-window.rejectOrder = function(orderId) {
-    let orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-    const targetOrder = orderHistory.find(o => o.orderId === orderId);
-    if (!targetOrder) return;
-
-    targetOrder.status = "rejected";
-    localStorage.setItem("lensaku_history", JSON.stringify(orderHistory));
-    loadAdminData();
-    showToast("Pesanan ditolak.");
-};
-
-document.getElementById("clearHistoryBtn")?.addEventListener("click", () => {
-    if (confirm("Peringatan: Yakin ingin menghapus seluruh riwayat transaksi? (Stok dari pesanan aktif akan dikembalikan)")) {
-        let activeRentals = JSON.parse(localStorage.getItem("lensaku_active_rentals")) || [];
-        let products = JSON.parse(localStorage.getItem("lensaku_products")) || [];
-
-        activeRentals.forEach(rental => {
-            rental.items.forEach(item => {
-                const prod = products.find(p => p.id === item.id);
-                if (prod) prod.stock += item.quantity;
-            });
-        });
-
-        localStorage.setItem("lensaku_products", JSON.stringify(products));
-        localStorage.removeItem("lensaku_history");
-        localStorage.removeItem("lensaku_active_rentals");
-        
-        showToast("Riwayat dibersihkan & stok dikembalikan.");
-        loadAdminData();
+    if (!alreadyActive) {
+        activeRentals.push(order);
     }
-});
 
-// Fungsi untuk membuka jendela cetak Nota / Invoice PDF
-window.printInvoice = function(orderId) {
-    const orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-    const order = orderHistory.find(o => o.orderId === orderId);
+    if (!saveAllData(history, activeRentals, products)) return;
+
+    loadAdminData();
+
+    showToast("Pesanan diterima dan stok berhasil dikurangi.");
+}
+
+function rejectOrder(orderId) {
+    const history = getOrderHistory();
+    const order = getOrderById(orderId, history);
 
     if (!order) {
-        showToast("Data pesanan tidak ditemukan.");
+        showToast("Pesanan tidak ditemukan.");
+        return;
+    }
+
+    if (order.status !== "pending") {
+        showToast("Pesanan ini sudah diproses.");
+        return;
+    }
+
+    order.status = "rejected";
+
+    if (!writeStorage(STORAGE_KEYS.history, history)) return;
+
+    loadAdminData();
+
+    showToast("Pesanan berhasil ditolak.");
+}
+
+function forceReturnOrder(orderId) {
+    const history = getOrderHistory();
+    const activeRentals = getActiveRentals();
+    const products = getProducts();
+
+    const order = getOrderById(orderId, history);
+
+    if (!order) {
+        showToast("Pesanan tidak ditemukan.");
+        return;
+    }
+
+    if (order.status !== "active") {
+        showToast("Pesanan ini bukan penyewaan aktif.");
+        return;
+    }
+
+    if (!validOrder(order)) {
+        showToast("Data barang pada pesanan tidak valid.");
+        return;
+    }
+
+    order.items.forEach(item => {
+        const product = products.find(
+            product => String(product.id) === String(item.id)
+        );
+
+        if (product) {
+            product.stock =
+                (Number(product.stock) || 0) +
+                (Number(item.quantity) || 0);
+        }
+    });
+
+    order.status = "completed";
+
+    const remainingRentals = activeRentals.filter(
+        rental => String(rental.orderId) !== String(order.orderId)
+    );
+
+    if (!saveAllData(history, remainingRentals, products)) return;
+
+    loadAdminData();
+
+    showToast(
+        `Pesanan #${orderId} selesai. Stok berhasil dikembalikan.`
+    );
+}
+
+// ======================================================
+// HAPUS RIWAYAT
+// ======================================================
+
+function clearHistory() {
+    const confirmed = confirm(
+        "Yakin ingin menghapus seluruh riwayat transaksi? " +
+        "Stok dari penyewaan aktif akan dikembalikan."
+    );
+
+    if (!confirmed) return;
+
+    const activeRentals = getActiveRentals();
+    const products = getProducts();
+
+    // Kembalikan stok hanya untuk penyewaan yang masih aktif.
+    activeRentals.forEach(rental => {
+        if (!Array.isArray(rental.items)) return;
+
+        rental.items.forEach(item => {
+            const product = products.find(
+                product => String(product.id) === String(item.id)
+            );
+
+            if (product) {
+                product.stock =
+                    (Number(product.stock) || 0) +
+                    (Number(item.quantity) || 0);
+            }
+        });
+    });
+
+    if (!saveAllData([], [], products)) return;
+
+    loadAdminData();
+
+    showToast("Riwayat berhasil dibersihkan dan stok dikembalikan.");
+}
+
+// ======================================================
+// EKSPOR CSV
+// ======================================================
+
+function csvEscape(value) {
+    let text = String(value ?? "");
+
+    // Mencegah formula CSV/Excel dijalankan.
+    if (/^[=+\-@\t\r]/.test(text)) {
+        text = "'" + text;
+    }
+
+    return `"${text.replace(/"/g, '""')}"`;
+}
+
+function exportCSV() {
+    const history = getOrderHistory();
+
+    if (!history.length) {
+        showToast("Belum ada data transaksi untuk diekspor.");
+        return;
+    }
+
+    const rows = [
+        [
+            "ID Pesanan",
+            "Nama Penyewa",
+            "Tanggal Mulai",
+            "Tanggal Selesai",
+            "Durasi",
+            "Daftar Barang",
+            "Total",
+            "Status",
+            "Tanggal Dibuat"
+        ]
+    ];
+
+    history.forEach(order => {
+        const items = Array.isArray(order.items)
+            ? order.items.map(item =>
+                `${item.name || "Produk"} x${item.quantity || 0}`
+            ).join("; ")
+            : "-";
+
+        rows.push([
+            order.orderId,
+            order.customerName,
+            order.startDate,
+            order.endDate,
+            order.days,
+            items,
+            order.total,
+            order.status,
+            order.createdAt || order.date || "-"
+        ]);
+    });
+
+    const csvContent =
+        "\uFEFF" +
+        rows.map(row => row.map(csvEscape).join(",")).join("\r\n");
+
+    const blob = new Blob(
+        [csvContent],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download =
+        `Laporan_Transaksi_Lensaku_${getTodayISO()}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+
+    showToast("Laporan CSV berhasil diunduh.");
+}
+
+// ======================================================
+// CETAK NOTA
+// ======================================================
+
+function printInvoice(orderId) {
+    const history = getOrderHistory();
+    const order = getOrderById(orderId, history);
+
+    if (!order || !validOrder(order)) {
+        showToast("Data pesanan tidak ditemukan atau tidak valid.");
         return;
     }
 
     const printWindow = window.open("", "_blank");
+
     if (!printWindow) {
-        showToast("Pop-up terblokir! Izinkan pop-up di browser Anda.");
+        showToast("Pop-up diblokir. Izinkan pop-up browser.");
         return;
     }
 
-    const itemsHtml = order.items.map((item, index) => `
-        <tr>
-            <td style="text-align: center; border-bottom: 1px solid #e2e8f0; padding: 12px 8px;">${index + 1}</td>
-            <td style="border-bottom: 1px solid #e2e8f0; padding: 12px 8px;">
-                <strong style="color: #0f172a;">${item.name}</strong>
-            </td>
-            <td style="text-align: center; border-bottom: 1px solid #e2e8f0; padding: 12px 8px;">${item.quantity}</td>
-            <td style="text-align: right; border-bottom: 1px solid #e2e8f0; padding: 12px 8px;">${rupiah(item.price)}</td>
-            <td style="text-align: right; border-bottom: 1px solid #e2e8f0; padding: 12px 8px; font-weight: 600; color: #0f172a;">
-                ${rupiah(item.price * item.quantity * order.days)}
-            </td>
-        </tr>
-    `).join("");
+    const itemsHtml = order.items.map((item, index) => {
+        const name = escapeHtml(item.name || "Produk");
+        const quantity = Number(item.quantity) || 0;
+        const price = Number(item.price) || 0;
+        const days = Math.max(1, Number(order.days) || 1);
+        const subtotal = price * quantity * days;
 
-    const statusLabel = (order.status || "active").toUpperCase();
-    const formattedDate = order.createdAt || order.date || new Date().toLocaleDateString("id-ID");
+        return `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${name}</td>
+                <td>${quantity}</td>
+                <td>${rupiah(price)}</td>
+                <td>${rupiah(subtotal)}</td>
+            </tr>
+        `;
+    }).join("");
+
+    const orderNumber = escapeHtml(order.orderId);
+    const customerName = escapeHtml(
+        order.customerName || "Penyewa Umum"
+    );
+
+    const startDate = escapeHtml(order.startDate || "-");
+    const endDate = escapeHtml(order.endDate || "-");
+    const days = Math.max(1, Number(order.days) || 1);
+
+    const status = escapeHtml(
+        String(order.status || "pending").toUpperCase()
+    );
+
+    const createdAt = escapeHtml(
+        order.createdAt || order.date || "-"
+    );
+
+    printWindow.document.open();
 
     printWindow.document.write(`
         <!DOCTYPE html>
         <html lang="id">
         <head>
             <meta charset="UTF-8">
-            <title>Invoice #${order.orderId} - Lensaku Studio</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Nota Lensaku #${orderNumber}</title>
+
             <style>
-                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-                
-                * { box-sizing: border-box; margin: 0; padding: 0; }
+                * {
+                    box-sizing: border-box;
+                }
+
                 body {
-                    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                    color: #334155;
+                    margin: 0;
+                    padding: 35px;
+                    font-family: Arial, sans-serif;
+                    color: #1e293b;
                     background: #f8fafc;
-                    padding: 40px 20px;
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
                 }
-                .invoice-card {
+
+                .invoice {
                     max-width: 800px;
-                    margin: 0 auto;
-                    background: #ffffff;
+                    margin: auto;
+                    padding: 40px;
+                    background: white;
                     border: 1px solid #e2e8f0;
-                    border-radius: 12px;
-                    padding: 48px;
-                    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
                 }
-                .invoice-header {
+
+                .header {
                     display: flex;
                     justify-content: space-between;
-                    align-items: flex-start;
-                    border-bottom: 2px solid #0f172a;
-                    padding-bottom: 24px;
-                    margin-bottom: 32px;
+                    gap: 20px;
+                    border-bottom: 2px solid #2563eb;
+                    padding-bottom: 20px;
                 }
-                .brand-title {
-                    font-size: 28px;
-                    font-weight: 800;
-                    color: #0f172a;
-                    letter-spacing: -0.5px;
-                }
-                .brand-title span { color: #2563eb; }
-                .brand-sub {
-                    font-size: 11px;
-                    color: #64748b;
-                    margin-top: 4px;
-                    line-height: 1.5;
-                }
-                .doc-type {
-                    text-align: right;
-                }
-                .doc-title {
-                    font-size: 22px;
-                    font-weight: 700;
-                    color: #0f172a;
-                    letter-spacing: 1px;
-                }
-                .doc-number {
-                    font-size: 13px;
-                    color: #64748b;
-                    font-weight: 600;
-                    margin-top: 4px;
-                }
-                .status-badge {
-                    display: inline-block;
-                    margin-top: 8px;
-                    padding: 4px 12px;
-                    border-radius: 50px;
-                    font-size: 10px;
-                    font-weight: 700;
-                    letter-spacing: 0.5px;
-                    background: #eff6ff;
+
+                h1 {
+                    margin: 0;
                     color: #2563eb;
-                    border: 1px solid #bfdbfe;
+                    font-size: 30px;
                 }
-                .info-grid {
+
+                h2 {
+                    margin: 0;
+                    font-size: 22px;
+                }
+
+                .muted {
+                    color: #64748b;
+                    font-size: 12px;
+                    margin-top: 8px;
+                }
+
+                .details {
                     display: grid;
                     grid-template-columns: 1fr 1fr;
-                    gap: 32px;
-                    margin-bottom: 36px;
+                    gap: 20px;
+                    margin: 30px 0;
                 }
-                .info-block h4 {
-                    font-size: 11px;
+
+                .details h3 {
+                    font-size: 12px;
+                    color: #64748b;
                     text-transform: uppercase;
-                    letter-spacing: 1px;
-                    color: #94a3b8;
-                    margin-bottom: 8px;
-                    font-weight: 700;
                 }
-                .info-block p {
-                    font-size: 13px;
-                    color: #1e293b;
-                    line-height: 1.6;
-                }
-                .items-table {
+
+                table {
                     width: 100%;
                     border-collapse: collapse;
-                    margin-bottom: 32px;
                     font-size: 13px;
                 }
-                .items-table th {
-                    background: #f1f5f9;
-                    color: #475569;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 11px;
-                    letter-spacing: 0.5px;
+
+                th, td {
                     padding: 12px 8px;
-                    border-top: 1px solid #e2e8f0;
-                    border-bottom: 2px solid #cbd5e1;
+                    border-bottom: 1px solid #e2e8f0;
+                    text-align: left;
                 }
-                .summary-section {
-                    display: flex;
-                    justify-content: flex-end;
-                    margin-bottom: 40px;
+
+                th {
+                    background: #eff6ff;
+                    color: #1d4ed8;
                 }
-                .summary-table {
-                    width: 320px;
-                    font-size: 13px;
-                }
-                .summary-table td {
-                    padding: 8px 0;
-                    color: #64748b;
-                }
-                .summary-table td.val {
+
+                .total {
+                    margin-top: 25px;
                     text-align: right;
-                    color: #1e293b;
-                    font-weight: 600;
+                    font-size: 20px;
+                    font-weight: bold;
+                    color: #2563eb;
                 }
-                .grand-total-row td {
-                    border-top: 2px solid #0f172a;
-                    padding-top: 12px !important;
-                    font-size: 16px;
-                    font-weight: 700;
-                    color: #0f172a !important;
-                }
-                .grand-total-row .val {
-                    color: #2563eb !important;
-                    font-size: 18px;
-                }
-                .footer-grid {
-                    display: grid;
-                    grid-template-columns: 1.5fr 1fr;
-                    gap: 32px;
+
+                .footer {
+                    margin-top: 45px;
+                    padding-top: 20px;
                     border-top: 1px solid #e2e8f0;
-                    padding-top: 28px;
-                    font-size: 11px;
-                }
-                .terms-box h5 {
-                    font-size: 11px;
-                    color: #0f172a;
-                    margin-bottom: 6px;
-                    text-transform: uppercase;
-                }
-                .terms-box ul {
-                    padding-left: 14px;
+                    font-size: 12px;
                     color: #64748b;
-                    line-height: 1.6;
-                }
-                .signature-box {
-                    text-align: center;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: space-between;
-                }
-                .signature-space {
-                    height: 60px;
-                }
-                .signature-name {
-                    font-weight: 700;
-                    color: #0f172a;
-                    text-decoration: underline;
                 }
 
                 @media print {
-                    body { background: #ffffff; padding: 0; }
-                    .invoice-card { border: none; box-shadow: none; padding: 0; width: 100%; max-width: 100%; }
+                    body {
+                        padding: 0;
+                        background: white;
+                    }
+
+                    .invoice {
+                        border: none;
+                        padding: 0;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    body {
+                        padding: 10px;
+                    }
+
+                    .invoice {
+                        padding: 15px;
+                    }
+
+                    .details {
+                        grid-template-columns: 1fr;
+                    }
                 }
             </style>
         </head>
+
         <body>
-            <div class="invoice-card">
-                <div class="invoice-header">
+            <div class="invoice">
+
+                <div class="header">
                     <div>
-                        <div class="brand-title">lensaku<span>.</span></div>
-                        <div class="brand-sub">
-                            Penyewaan Kamera & Alat Sinematografi<br>
-                            Layanan Resmi & Garansi Alat Siap Pakai
-                        </div>
+                        <h1>lensaku.</h1>
+                        <p class="muted">
+                            Penyewaan Kamera & Peralatan Videografi
+                        </p>
                     </div>
-                    <div class="doc-type">
-                        <div class="doc-title">NOTA SEWA</div>
-                        <div class="doc-number">#${order.orderId}</div>
-                        <div class="status-badge">${statusLabel}</div>
+
+                    <div style="text-align:right;">
+                        <h2>NOTA SEWA</h2>
+                        <p>#${orderNumber}</p>
+                        <strong>${status}</strong>
                     </div>
                 </div>
 
-                <div class="info-grid">
-                    <div class="info-block">
-                        <h4>Diberikan Kepada:</h4>
-                        <p>
-                            <strong style="font-size: 15px; color: #0f172a;">${order.customerName || 'Penyewa Umum'}</strong><br>
-                            Tanggal Transaksi: ${formattedDate}
-                        </p>
+                <div class="details">
+                    <div>
+                        <h3>Informasi Penyewa</h3>
+                        <strong>${customerName}</strong>
+                        <p>Tanggal transaksi: ${createdAt}</p>
                     </div>
-                    <div class="info-block" style="text-align: right;">
-                        <h4>Detail Jadwal Sewa:</h4>
-                        <p>
-                            Mulai: <strong>${order.startDate}</strong><br>
-                            Selesai: <strong>${order.endDate}</strong><br>
-                            Durasi Terhitung: <strong>${order.days} Hari</strong>
-                        </p>
+
+                    <div>
+                        <h3>Periode Sewa</h3>
+                        <p>Mulai: ${startDate}</p>
+                        <p>Selesai: ${endDate}</p>
+                        <p>Durasi: ${days} hari</p>
                     </div>
                 </div>
 
-                <table class="items-table">
+                <table>
                     <thead>
                         <tr>
-                            <th style="width: 40px; text-align: center;">No</th>
-                            <th>Deskripsi Peralatan</th>
-                            <th style="width: 60px; text-align: center;">Qty</th>
-                            <th style="width: 130px; text-align: right;">Tarif / Hari</th>
-                            <th style="width: 140px; text-align: right;">Subtotal</th>
+                            <th>No.</th>
+                            <th>Nama Barang</th>
+                            <th>Qty</th>
+                            <th>Harga/Hari</th>
+                            <th>Subtotal</th>
                         </tr>
                     </thead>
+
                     <tbody>
                         ${itemsHtml}
                     </tbody>
                 </table>
 
-                <div class="summary-section">
-                    <table class="summary-table">
-                        <tr>
-                            <td>Durasi Sewa</td>
-                            <td class="val">${order.days} Hari</td>
-                        </tr>
-                        <tr class="grand-total-row">
-                            <td>TOTAL BIAYA SEWA</td>
-                            <td class="val">${rupiah(order.total)}</td>
-                        </tr>
-                    </table>
+                <div class="total">
+                    Total: ${rupiah(order.total)}
                 </div>
 
-                <div class="footer-grid">
-                    <div class="terms-box">
-                        <h5>Ketentuan Pengembalian:</h5>
-                        <ul>
-                            <li>Wajib menyerahkan kartu identitas asli (KTP/SIM) yang sesuai.</li>
-                            <li>Keterlambatan pengembalian unit dikenakan tarif sewa harian berjalan.</li>
-                            <li>Segala bentuk kerusakan alat menjadi tanggung jawab penuh pihak penyewa.</li>
-                        </ul>
-                    </div>
-                    <div class="signature-box">
-                        <span style="color: #64748b;">Hormat Kami,</span>
-                        <div class="signature-space"></div>
-                        <div>
-                            <div class="signature-name">Pengelola Lensaku</div>
-                            <span style="color: #94a3b8; font-size: 10px;">Stempel / Tanda Tangan Resmi</span>
-                        </div>
-                    </div>
+                <div class="footer">
+                    <strong>Ketentuan:</strong>
+                    <p>
+                        Penyewa bertanggung jawab menjaga peralatan
+                        selama masa penyewaan.
+                    </p>
+                    <p>
+                        Keterlambatan pengembalian dapat dikenakan
+                        biaya tambahan sesuai ketentuan Lensaku.
+                    </p>
+                    <br>
+                    <strong>Pengelola Lensaku</strong>
                 </div>
+
             </div>
 
             <script>
                 window.onload = function() {
                     window.print();
                 };
-            </script>
+            <\/script>
         </body>
         </html>
     `);
 
     printWindow.document.close();
-};
+}
 
-window.forceReturnOrder = function(orderId) {
-    let orderHistory = JSON.parse(localStorage.getItem("lensaku_history")) || [];
-    let activeRentals = JSON.parse(localStorage.getItem("lensaku_active_rentals")) || [];
-    let products = JSON.parse(localStorage.getItem("lensaku_products")) || [];
+// ======================================================
+// EVENT LISTENERS
+// ======================================================
 
-    const targetOrder = orderHistory.find(o => o.orderId === orderId);
+document.addEventListener("DOMContentLoaded", () => {
+    updateView();
 
-    if (!targetOrder) {
-        showToast("Data pesanan tidak ditemukan.");
-        return;
-    }
+    // Login
+    $("#loginBtn")?.addEventListener("click", processLogin);
 
-    if (targetOrder.status === "completed") {
-        showToast("Pesanan ini sudah diselesaikan sebelumnya.");
-        return;
-    }
-
-    targetOrder.items.forEach(item => {
-        const prod = products.find(p => p.id === item.id);
-        if (prod) {
-            prod.stock += item.quantity;
-        }
+    $("#adminUser")?.addEventListener("keydown", event => {
+        if (event.key === "Enter") processLogin();
     });
 
-    targetOrder.status = "completed";
+    $("#adminPass")?.addEventListener("keydown", event => {
+        if (event.key === "Enter") processLogin();
+    });
 
-    activeRentals = activeRentals.filter(r => r.orderId !== orderId);
+    // Logout
+    $("#logoutBtn")?.addEventListener("click", logout);
 
-    localStorage.setItem("lensaku_history", JSON.stringify(orderHistory));
-    localStorage.setItem("lensaku_active_rentals", JSON.stringify(activeRentals));
-    localStorage.setItem("lensaku_products", JSON.stringify(products));
+    // Pencarian dan filter
+    $("#searchOrderInput")?.addEventListener(
+        "input",
+        loadAdminData
+    );
 
-    showToast(`Pesanan #${orderId} selesai. Stok kembali utuh & data tersimpan di riwayat.`);
-    
-    loadAdminData();
-};
+    $("#filterStatusSelect")?.addEventListener(
+        "change",
+        loadAdminData
+    );
+
+    // Ekspor CSV
+    $("#exportCsvBtn")?.addEventListener(
+        "click",
+        exportCSV
+    );
+
+    // Hapus riwayat
+    $("#clearHistoryBtn")?.addEventListener(
+        "click",
+        clearHistory
+    );
+
+    // Tombol aksi daftar pesanan.
+    // Menggunakan event delegation agar aman untuk data dinamis.
+    $("#adminOrderList")?.addEventListener("click", event => {
+        const button = event.target.closest("[data-action]");
+
+        if (!button) return;
+
+        const action = button.dataset.action;
+        const orderId = button.dataset.orderId;
+
+        if (!orderId) return;
+
+        if (action === "accept") {
+            acceptOrder(orderId);
+        }
+
+        if (action === "reject") {
+            rejectOrder(orderId);
+        }
+
+        if (action === "return") {
+            forceReturnOrder(orderId);
+        }
+
+        if (action === "print") {
+            printInvoice(orderId);
+        }
+    });
+});
